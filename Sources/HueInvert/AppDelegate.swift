@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var hotKey: HotKey?
     private var sessions: [CGWindowID: InvertSession] = [:]
     private var pending: Set<CGWindowID> = []
+    private var onboarding: OnboardingWindowController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -22,9 +23,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         if hotKey == nil { NSLog("HueInvert: could not register ⌃I (already in use?)") }
 
-        if !CGPreflightScreenCaptureAccess() {
-            CGRequestScreenCaptureAccess()
+        // First launch, unfinished setup, or permission missing → show the guide.
+        let done = UserDefaults.standard.bool(forKey: OnboardingModel.doneKey)
+        if !done || !ScreenPermission.isGranted {
+            showOnboarding(step: done ? 2 : nil)
         }
+    }
+
+    private func showOnboarding(step: Int? = nil) {
+        if onboarding == nil { onboarding = OnboardingWindowController(startStep: step) }
+        onboarding?.present(step: step)
     }
 
     // MARK: - Menu
@@ -45,13 +53,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.separator())
 
-        if !CGPreflightScreenCaptureAccess() {
-            let perm = NSMenuItem(title: "Grant Screen Recording Permission…",
-                                  action: #selector(openScreenRecordingSettings), keyEquivalent: "")
+        if !ScreenPermission.isGranted {
+            let perm = NSMenuItem(title: "⚠︎ Set Up Screen Recording…",
+                                  action: #selector(openPermissionSetup), keyEquivalent: "")
             perm.target = self
             menu.addItem(perm)
-            menu.addItem(.separator())
         }
+        let guide = NSMenuItem(title: "Welcome & Setup Guide…", action: #selector(openGuide), keyEquivalent: "")
+        guide.target = self
+        menu.addItem(guide)
+        menu.addItem(.separator())
 
         menu.addItem(NSMenuItem(title: "Quit HueInvert", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     }
@@ -62,12 +73,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         sessions.values.forEach { $0.stop() }
     }
 
-    @objc private func openScreenRecordingSettings() {
-        CGRequestScreenCaptureAccess()
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
-            NSWorkspace.shared.open(url)
-        }
-    }
+    @objc private func openPermissionSetup() { showOnboarding(step: 2) }
+
+    @objc private func openGuide() { showOnboarding(step: 0) }
 
     // MARK: - Toggling
 
@@ -94,6 +102,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.sessions[info.id] = session
                 do {
                     try await session.start()
+                    NotificationCenter.default.post(name: .hueInvertDidInvert, object: nil)
                 } catch {
                     self.sessions[info.id] = nil
                     throw error
@@ -106,13 +115,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func showPermissionAlertIfNeeded() {
-        guard !CGPreflightScreenCaptureAccess() else { NSSound.beep(); return }
-        let alert = NSAlert()
-        alert.messageText = "HueInvert needs Screen Recording permission"
-        alert.informativeText = "It reads a window's pixels to draw an inverted copy on top. Enable HueInvert in System Settings → Privacy & Security → Screen & System Audio Recording, then relaunch the app."
-        alert.addButton(withTitle: "Open Settings")
-        alert.addButton(withTitle: "Cancel")
-        NSApp.activate(ignoringOtherApps: true)
-        if alert.runModal() == .alertFirstButtonReturn { openScreenRecordingSettings() }
+        guard !ScreenPermission.isGranted else { NSSound.beep(); return }
+        showOnboarding(step: 2)
     }
 }

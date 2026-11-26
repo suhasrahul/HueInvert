@@ -61,10 +61,32 @@ HueInvert is a **vision-comfort and accessibility tool**. It may help if you:
 ## ✦ install
 
 1. Grab **`HueInvert-x.y.z.dmg`** from [**Releases**](../../releases/latest).
-2. Open it and drag **HueInvert** → **Applications**.
-3. Launch it. A ◐ icon appears in your menu bar.
-4. Grant **Screen Recording** when asked
-   *(System Settings → Privacy & Security → Screen & System Audio Recording)*, then relaunch.
+2. Open it and drag **HueInvert** → **Applications**, then eject the disk image.
+3. Launch it from Applications. A ◐ icon appears in your menu bar and the **setup guide** opens.
+
+### ☾ the setup guide
+
+A four-step, lo-fi onboarding walks you through everything: what it does, what happens
+to your pixels (nothing), the one permission switch, and your first <kbd>ctrl</kbd> + <kbd>I</kbd>.
+
+<table>
+  <tr>
+    <td><img src="docs/onboarding-welcome.png" alt="Welcome step"></td>
+    <td><img src="docs/onboarding-privacy.png" alt="Privacy step"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/onboarding-permission.png" alt="Permission step"></td>
+    <td><img src="docs/onboarding-tryit.png" alt="Try it step"></td>
+  </tr>
+</table>
+
+Reopen it anytime: ◐ menu → **Welcome & Setup Guide…**
+
+> **Switch is on in System Settings but nothing happens?**
+> macOS ties the permission to the exact copy and build of an app, so a switch left over from
+> an older copy can look "on" while this one is still blocked. In the guide's permission step,
+> open **"Switch is already on but it still doesn't work?"** → **Reset permission & relaunch**.
+> Also make sure you're running the copy in **/Applications**, not one inside the mounted DMG.
 
 > **"HueInvert can't be opened because Apple cannot check it…"**
 > The build isn't notarized yet (that needs a paid Apple Developer account). Either:
@@ -81,6 +103,7 @@ Works on **Apple Silicon and Intel** (universal binary), on **macOS 14 Sonoma or
 |---|---|
 | <kbd>ctrl</kbd> + <kbd>I</kbd> | toggle hue-preserving invert on the **frontmost window** |
 | menu bar ◐ → *Restore All Windows* | un-invert everything |
+| menu bar ◐ → *Welcome & Setup Guide…* | reopen onboarding / fix permission |
 | menu bar ◐ → *Quit* | bye |
 
 Inverted windows stay inverted while you move them, resize them, switch Spaces or go
@@ -109,7 +132,7 @@ sounds scarier than it is here:
 - 🎯 **It captures only the window you chose**, not your whole screen.
 - 🟣 macOS shows its own **screen-recording indicator** while a window is inverted, so you
   can always see when it's active.
-- 📖 **Open source, ~500 lines of Swift.** Every line is readable in an evening.
+- 📖 **Open source, small Swift codebase.** Every line is readable in an evening.
 
 ---
 
@@ -153,6 +176,7 @@ Sources/HueInvert/
 scripts/
 ├── build-app.sh          universal .app bundle
 ├── make-dmg.sh           drag-to-install .dmg
+├── install.sh            dev clean-install: one copy in /Applications + fresh permission
 └── make-art.swift        draws the icon & these README images
 ```
 
@@ -164,8 +188,8 @@ scripts/
 git clone https://github.com/suhasrahul/HueInvert.git
 cd HueInvert
 ./scripts/build-app.sh      # → build/HueInvert.app (arm64 + x86_64)
-./scripts/make-dmg.sh       # → build/HueInvert-0.1.0.dmg
-open build/HueInvert.app
+./scripts/make-dmg.sh       # → build/HueInvert-0.2.0.dmg
+./scripts/install.sh        # → clean install into /Applications + launch
 ```
 
 Needs Xcode 16+ (Swift 6). Ad-hoc builds may ask for the Screen Recording permission
@@ -186,7 +210,8 @@ again after each rebuild. To avoid that, sign with a stable identity:
 - [ ] per-app rules: "always invert *this* app", including new windows
 - [ ] strength slider (50% invert = soft dim)
 - [ ] keep images & video un-inverted (smart mode)
-- [ ] customisable shortcut, launch at login
+- [x] onboarding + launch at login
+- [ ] customisable shortcut
 - [ ] notarized builds + Homebrew cask
 
 PRs and issues welcome. Grab a coffee, put on some lo-fi, and ship something cosy ☕
