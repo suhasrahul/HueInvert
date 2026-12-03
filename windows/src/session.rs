@@ -24,7 +24,7 @@ use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWi
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{IInspectable, Interface, Result, w};
 
-use crate::gpu::Gpu;
+use crate::gpu::{Analyzer, Gpu};
 
 pub const WM_APP_SESSION_READY: u32 = WM_APP + 2;
 pub const WM_APP_SESSION_ENDED: u32 = WM_APP + 3;
@@ -39,6 +39,7 @@ struct Shared {
     pool_size: SizeInt32,
     stopped: bool,
     ready_posted: bool,
+    analyzer: Analyzer,
 }
 unsafe impl Send for Shared {}
 
@@ -190,6 +191,7 @@ impl Session {
             pool_size: size,
             stopped: false,
             ready_posted: false,
+            analyzer: Analyzer::default(),
         }));
 
         let pool = Direct3D11CaptureFramePool::CreateFreeThreaded(&gpu.winrt_device, PIXEL_FORMAT, 2, size)?;
@@ -395,7 +397,15 @@ fn on_frame(pool: &Direct3D11CaptureFramePool, gpu: &Gpu, shared: &Mutex<Shared>
             st.swap_size = (w, h);
         }
         let crop = [0.0, 0.0, w as f32 / desc.Width as f32, h as f32 / desc.Height as f32];
-        gpu.render(&texture, crop, &st.swap_chain)?;
+        let keep = if crate::settings::keep_pictures() {
+            gpu.find_pictures(&mut st.analyzer, &texture, w, h).unwrap_or_else(|e| {
+                crate::log(&format!("picture detection failed: {e}"));
+                Vec::new()
+            })
+        } else {
+            Vec::new()
+        };
+        gpu.render(&texture, crop, &keep, &st.swap_chain)?;
         Ok(content)
     })();
     let _ = frame.Close();

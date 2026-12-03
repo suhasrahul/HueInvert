@@ -57,6 +57,24 @@ fn delete_value(key: &str, name: &str) {
     }
 }
 
+static KEEP_PICTURES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+/// Load settings that the capture threads read every frame.
+pub fn load() {
+    let on = read_dword(APP_KEY, "KeepPictures").unwrap_or(1) != 0;
+    KEEP_PICTURES.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// "Keep pictures original": photos & video stay un-inverted. On by default.
+pub fn keep_pictures() -> bool {
+    KEEP_PICTURES.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_keep_pictures(on: bool) {
+    KEEP_PICTURES.store(on, std::sync::atomic::Ordering::Relaxed);
+    write_value(APP_KEY, "KeepPictures", REG_DWORD, &(on as u32).to_le_bytes());
+}
+
 pub fn onboarding_done() -> bool {
     read_dword(APP_KEY, "OnboardingDone").unwrap_or(0) != 0
 }

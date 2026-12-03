@@ -51,6 +51,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         stopAll.isEnabled = !sessions.isEmpty
         menu.addItem(stopAll)
 
+        let keep = NSMenuItem(title: "Keep Pictures Original", action: #selector(toggleKeepPictures), keyEquivalent: "")
+        keep.target = self
+        keep.state = KeepPictures.isOn ? .on : .off
+        keep.toolTip = "Photos and video inside an inverted window keep their real colours."
+        menu.addItem(keep)
+
         menu.addItem(.separator())
 
         if !ScreenPermission.isGranted {
@@ -72,6 +78,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func stopAll() {
         sessions.values.forEach { $0.stop() }
     }
+
+    @objc private func toggleKeepPictures() { KeepPictures.set(!KeepPictures.isOn) }
 
     @objc private func openPermissionSetup() { showOnboarding(step: 2) }
 

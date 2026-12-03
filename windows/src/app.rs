@@ -322,7 +322,8 @@ fn open_tray_menu(hwnd: HWND) {
         return;
     };
     let launch = settings::launch_at_login();
-    match tray::show_menu(hwnd, count, can_toggle, launch) {
+    let keep = settings::keep_pictures();
+    match tray::show_menu(hwnd, count, can_toggle, keep, launch) {
         Some(MenuCommand::Toggle) => {
             with_app(|a| {
                 let t = a.last_target;
@@ -332,6 +333,7 @@ fn open_tray_menu(hwnd: HWND) {
         Some(MenuCommand::RestoreAll) => {
             with_app(|a| a.restore_all());
         }
+        Some(MenuCommand::KeepPictures) => settings::set_keep_pictures(!keep),
         Some(MenuCommand::Guide) => onboarding::show(Some(0)),
         Some(MenuCommand::LaunchAtLogin) => {
             settings::set_launch_at_login(!launch);

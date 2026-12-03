@@ -126,6 +126,7 @@ private struct WelcomeStep: View {
                     Text("$ hueinvert --vibe lofi").foregroundStyle(Lofi.mint)
                     Text("> dark mode for any single window")
                     Text("> white → black. red stays red.")
+                    Text("> photos & videos keep their colours")
                     Text("> one key: ctrl + I")
                 }
                 .font(Lofi.mono(12.5))

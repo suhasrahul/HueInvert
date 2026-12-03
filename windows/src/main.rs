@@ -12,6 +12,8 @@ mod app;
 mod gpu;
 #[cfg(windows)]
 mod onboarding;
+#[cfg_attr(not(windows), allow(dead_code))]
+mod pictures;
 #[cfg(windows)]
 mod session;
 #[cfg(windows)]
@@ -73,6 +75,7 @@ fn main() {
             std::mem::forget(op);
         }
 
+        settings::load();
         if let Err(e) = app::App::create() {
             log(&format!("startup failed: {e}"));
             return;

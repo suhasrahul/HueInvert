@@ -75,26 +75,24 @@ func drawMark(_ ctx: CGContext, center c: CGPoint, radius R: CGFloat) {
         ctx.fillPath()
     }
 
-    // inner disk: light left half, dark right half
+    // inner disk: a black & white yin-yang (light flips, the ring of hues stays)
     let r = R - ringW - R * 0.05
+    let light = hex(0xF6EEE3).cgColor
+    let dark = hex(0x15111F).cgColor
+    func disk(_ x: CGFloat, _ y: CGFloat, _ rad: CGFloat, _ color: CGColor) {
+        ctx.setFillColor(color)
+        ctx.fillEllipse(in: CGRect(x: x - rad, y: y - rad, width: 2 * rad, height: 2 * rad))
+    }
     ctx.saveGState()
     ctx.addEllipse(in: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
     ctx.clip()
-    ctx.setFillColor(hex(0xF6EEE3).cgColor)
-    ctx.fill(CGRect(x: c.x - r, y: c.y - r, width: r, height: 2 * r))
-    ctx.setFillColor(hex(0x15111F).cgColor)
-    ctx.fill(CGRect(x: c.x, y: c.y - r, width: r, height: 2 * r))
-
-    // same hues on both sides (lightness flipped, hue kept)
-    let hues: [CGFloat] = [0.97, 0.47, 0.62]
-    let dotR = r * 0.15
-    for (i, hue) in hues.enumerated() {
-        let y = c.y + r * 0.45 - CGFloat(i) * r * 0.45
-        ctx.setFillColor(NSColor(hue: hue, saturation: 0.75, brightness: 0.62, alpha: 1).cgColor)
-        ctx.fillEllipse(in: CGRect(x: c.x - r * 0.5 - dotR, y: y - dotR, width: 2 * dotR, height: 2 * dotR))
-        ctx.setFillColor(NSColor(hue: hue, saturation: 0.55, brightness: 1, alpha: 1).cgColor)
-        ctx.fillEllipse(in: CGRect(x: c.x + r * 0.5 - dotR, y: y - dotR, width: 2 * dotR, height: 2 * dotR))
-    }
+    disk(c.x, c.y, r, dark)                                              // dark base
+    ctx.setFillColor(light)
+    ctx.fill(CGRect(x: c.x - r, y: c.y - r, width: r, height: 2 * r))    // light left half
+    disk(c.x, c.y + r / 2, r / 2, light)                                 // upper lobe: light
+    disk(c.x, c.y - r / 2, r / 2, dark)                                  // lower lobe: dark
+    disk(c.x, c.y + r / 2, r * 0.15, dark)                               // dark eye in the light
+    disk(c.x, c.y - r / 2, r * 0.15, light)                              // light eye in the dark
     ctx.restoreGState()
 }
 

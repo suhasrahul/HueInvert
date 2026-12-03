@@ -36,6 +36,14 @@ only where you want it.
 
 ---
 
+### ☯ new in 2.0: pictures keep their colours
+
+Photos and videos inside an inverted window now stay **exactly as they are**, while the
+text, page and UI around them go dark. A dark-mode web page with a normal-looking sunset
+photo, not a negative of it. It's on by default; switch it off with
+**Keep Pictures Original** in the ◐ menu (macOS) or **Keep pictures original** in the tray
+menu (Windows).
+
 ## ✦ why
 
 ```
@@ -123,6 +131,7 @@ Works on **Windows 10 version 2004 or later** and **Windows 11** (recommended), 
 | <kbd>ctrl</kbd> + <kbd>I</kbd> | <kbd>win</kbd> + <kbd>shift</kbd> + <kbd>I</kbd> | toggle hue-preserving invert on the **frontmost window** |
 | menu bar ◐ → *Restore All Windows* | tray ◐ → *Restore all windows* | un-invert everything |
 | menu bar ◐ → *Welcome & Setup Guide…* | tray ◐ → *Welcome & setup guide…* | reopen onboarding |
+| menu bar ◐ → *Keep Pictures Original* | tray ◐ → *Keep pictures original* | photos & video stay un-inverted (on by default) |
 | | tray ◐ → *Launch at sign-in* | start with Windows |
 | menu bar ◐ → *Quit* | tray ◐ → *Quit HueInvert* | bye |
 
@@ -195,6 +204,23 @@ paints it into a layered, click-through overlay that's **excluded from screen ca
 Instead of polling every frame, the overlay follows the window with **WinEvent hooks**
 (move, resize, minimise, z-order, virtual-desktop changes), with a 4 Hz safety-net check.
 
+### keeping pictures original
+
+HueInvert only sees pixels, so it **detects** pictures. Every frame a GPU pass splits the
+window into 4×4-pixel cells and classifies each from its 8×8 neighbourhood:
+
+- **flat**: one colour (page background, panels)
+- **text**: two colours plus anti-aliasing between them (pixels sit at the extremes and on the
+  line between them)
+- **photo-like**: lots of mid-tones and colours off that line
+
+It also measures edge strength along every pixel row and column. On the CPU, photo cells are
+grouped into regions. Only regions that are at least 64 px wide and tall, dense with photo
+cells and nearly free of text count as pictures. Each side then snaps to the picture's real
+border, to the exact pixel, even when the picture fades into a smooth sky. Rectangles stay
+put through a dark scene in a video, so nothing flashes. The shader leaves those rectangles
+alone. The whole pass costs about 2 ms per frame.
+
 ### the maths
 
 A plain invert does `rgb → 1 − rgb`, which also rotates the hue by 180°. HueInvert
@@ -240,7 +266,7 @@ scripts/
 git clone https://github.com/suhasrahul/HueInvert.git
 cd HueInvert
 ./scripts/build-app.sh      # → build/HueInvert.app (arm64 + x86_64)
-./scripts/make-dmg.sh       # → build/HueInvert-0.2.0.dmg
+./scripts/make-dmg.sh       # → build/HueInvert-2.0.0.dmg
 ./scripts/install.sh        # → clean install into /Applications + launch
 ```
 
@@ -271,13 +297,17 @@ GitHub Actions (`.github/workflows/windows.yml`), and tags attach the zips to th
 - **Windows:** clicking an inverted window that was behind another one can flash it bright
   for a frame while the overlay restacks above it.
 - **Windows 10** shows a yellow capture border around inverted windows (Windows 11 doesn't).
+- **Picture detection is a heuristic.** Small icons and flat diagrams invert on purpose. A
+  photo-like gradient banner may stay un-inverted, and a picture with no clear border may
+  keep a thin inverted strip at its edge. Toggle *Keep pictures original* off if a window
+  looks wrong.
 - Inversion is **per window** for now: new windows of the same app aren't auto-inverted yet.
 
 ## ✦ roadmap
 
 - [ ] per-app rules: "always invert *this* app", including new windows
 - [ ] strength slider (50% invert = soft dim)
-- [ ] keep images & video un-inverted (smart mode)
+- [x] keep pictures & video un-inverted (2.0)
 - [x] onboarding + launch at login
 - [ ] customisable shortcut
 - [ ] notarized builds + Homebrew cask
