@@ -5,6 +5,7 @@
 <p align="center">
   <a href="../../releases/latest"><img alt="Download" src="https://img.shields.io/badge/download-.dmg-ff7ac6?style=for-the-badge&labelColor=1a1230"></a>
   <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-c4a7ff?style=for-the-badge&labelColor=1a1230&logo=apple&logoColor=white">
+  <img alt="Windows 10/11" src="https://img.shields.io/badge/windows-10%20%7C%2011-c4a7ff?style=for-the-badge&labelColor=1a1230">
   <img alt="Swift" src="https://img.shields.io/badge/swift-6-ffb36b?style=for-the-badge&labelColor=1a1230&logo=swift&logoColor=white">
   <img alt="Metal" src="https://img.shields.io/badge/GPU-metal-7fe0d0?style=for-the-badge&labelColor=1a1230">
   <img alt="Privacy" src="https://img.shields.io/badge/data%20collected-zero-9cffb0?style=for-the-badge&labelColor=1a1230">
@@ -19,12 +20,13 @@
   > white → black. red stays red. blue stays blue.
 ```
 
-**HueInvert** is a tiny macOS menu-bar app that turns **one window** dark, not your whole
-screen, while **keeping every colour's hue**. It's the macOS take on Linux's
-*True Color Invert* GNOME extension.
+**HueInvert** is a tiny menu-bar (macOS) and system-tray (Windows) app that turns **one
+window** dark, not your whole screen, while **keeping every colour's hue**. It's the
+macOS and Windows take on Linux's *True Color Invert* GNOME extension.
 
-macOS's built-in *Invert Colors* flips **everything**, system-wide, and turns your red
-error messages cyan and your blue links orange. HueInvert flips **only the lightness**,
+The built-in *Invert Colors* (macOS) and *Color filters → Inverted* (Windows) flip
+**everything**, system-wide, and turn your red error messages cyan and your blue links
+orange. HueInvert flips **only the lightness**,
 only where you want it.
 
 <p align="center">
@@ -95,16 +97,36 @@ Reopen it anytime: ◐ menu → **Welcome & Setup Guide…**
 
 Works on **Apple Silicon and Intel** (universal binary), on **macOS 14 Sonoma or later**.
 
+### ⊞ windows
+
+1. Grab **`HueInvert-x.y.z-windows-x64.zip`** (or `-arm64` for Snapdragon / ARM PCs) from
+   [**Releases**](../../releases/latest).
+2. Unzip it somewhere permanent, e.g. `%LOCALAPPDATA%\Programs\HueInvert\`.
+3. Run **`HueInvert.exe`**. A ◐ icon appears in the system tray (it may hide under the
+   <kbd>^</kbd> arrow) and the setup guide opens.
+
+**No permission to grant.** Windows lets an app capture a single window without asking,
+so the Windows guide has three steps: welcome, privacy, try it.
+
+> **"Windows protected your PC" (SmartScreen)?** The .exe isn't code-signed yet. Click
+> **More info → Run anyway**.
+
+Works on **Windows 10 version 2004 or later** and **Windows 11** (recommended), x64 and ARM64.
+
 ---
 
 ## ✦ usage
 
-| keys | does |
-|---|---|
-| <kbd>ctrl</kbd> + <kbd>I</kbd> | toggle hue-preserving invert on the **frontmost window** |
-| menu bar ◐ → *Restore All Windows* | un-invert everything |
-| menu bar ◐ → *Welcome & Setup Guide…* | reopen onboarding / fix permission |
-| menu bar ◐ → *Quit* | bye |
+| macOS | Windows | does |
+|---|---|---|
+| <kbd>ctrl</kbd> + <kbd>I</kbd> | <kbd>win</kbd> + <kbd>shift</kbd> + <kbd>I</kbd> | toggle hue-preserving invert on the **frontmost window** |
+| menu bar ◐ → *Restore All Windows* | tray ◐ → *Restore all windows* | un-invert everything |
+| menu bar ◐ → *Welcome & Setup Guide…* | tray ◐ → *Welcome & setup guide…* | reopen onboarding |
+| | tray ◐ → *Launch at sign-in* | start with Windows |
+| menu bar ◐ → *Quit* | tray ◐ → *Quit HueInvert* | bye |
+
+On Windows the shortcut is <kbd>win</kbd> + <kbd>shift</kbd> + <kbd>I</kbd> because
+<kbd>ctrl</kbd> + <kbd>I</kbd> means *italic* in Word, Outlook and most editors there.
 
 Inverted windows stay inverted while you move them, resize them, switch Spaces or go
 full-screen. Clicks and typing go straight through to the real window.
@@ -134,6 +156,13 @@ sounds scarier than it is here:
   can always see when it's active.
 - 📖 **Open source, small Swift codebase.** Every line is readable in an evening.
 
+**On Windows** the story is the same, minus the permission prompt: Windows' own
+`Windows.Graphics.Capture` API lets an app see one window without asking. The Windows build
+has no networking code either (`grep -rn "Networking\|WinHttp\|socket" windows/src`
+returns nothing), writes no files (its only state is two registry values under `HKCU`), and
+on **Windows 10** draws a yellow border around a window while it's captured. **Windows 11**
+lets HueInvert skip the border.
+
 ---
 
 ## ✦ how it works
@@ -149,6 +178,21 @@ can, because they run inside the compositor). So HueInvert **captures** the wind
 **inverts** each frame on the GPU, and paints the result into a transparent,
 click-through overlay that **follows** the window around in sync with the display's
 refresh.
+
+### on windows
+
+```
+ target window ──Windows.Graphics.Capture──▶ D3D11 texture ──HLSL──▶ overlay window
+   (real app)      (GPU, zero-copy)                       shader   (click-through,
+                                                                    stacked right above)
+```
+
+Same idea, Windows parts: `Windows.Graphics.Capture` hands each frame over as a GPU texture,
+a Direct3D 11 pixel shader runs the identical maths, and a DirectComposition swap chain
+paints it into a layered, click-through overlay that's **excluded from screen capture**
+(`WDA_EXCLUDEFROMCAPTURE`), so it never shows up in screenshots or captures itself.
+Instead of polling every frame, the overlay follows the window with **WinEvent hooks**
+(move, resize, minimise, z-order, virtual-desktop changes), with a 4 Hz safety-net check.
 
 ### the maths
 
@@ -173,6 +217,13 @@ Sources/HueInvert/
 ├── OverlayWindow.swift   transparent click-through window
 ├── WindowLocator.swift   CGWindowList helpers
 └── HotKey.swift          Carbon global hotkey
+windows/                  the Windows app (Rust)
+├── src/app.rs            tray + win+shift+I hotkey + WinEvent routing
+├── src/session.rs        per-window capture + overlay tracking
+├── src/gpu.rs            D3D11 pipeline + the hue-preserving HLSL shader
+├── src/onboarding.rs     the lo-fi setup guide (Direct2D)
+├── src/tray.rs           ◐ tray icon + menu
+└── src/settings.rs       HKCU flags (guide done, launch at sign-in)
 scripts/
 ├── build-app.sh          universal .app bundle
 ├── make-dmg.sh           drag-to-install .dmg
@@ -196,6 +247,18 @@ Needs Xcode 16+ (Swift 6). Ad-hoc builds may ask for the Screen Recording permis
 again after each rebuild. To avoid that, sign with a stable identity:
 `SIGN_IDENTITY="Apple Development: …" ./scripts/build-app.sh`
 
+### windows
+
+```powershell
+cd windows
+cargo build --release          # → target\release\HueInvert.exe
+cargo test                     # shader compiles + invert maths
+```
+
+Needs [Rust](https://rustup.rs) and the MSVC build tools (Visual Studio Build Tools, "Desktop
+development with C++"). Every push that touches `windows/` is also built for x64 and ARM64 by
+GitHub Actions (`.github/workflows/windows.yml`), and tags attach the zips to the release.
+
 ---
 
 ## ✦ known quirks
@@ -203,6 +266,10 @@ again after each rebuild. To avoid that, sign with a stable identity:
 - About **one frame of lag** when dragging a window or scrolling fast. It's capture-based,
   so the inverted copy always trails the real window by one frame.
 - **DRM video** (Netflix, Apple TV+) captures as black, which is a macOS restriction.
+  On Windows, protected video stays black too.
+- **Windows:** clicking an inverted window that was behind another one can flash it bright
+  for a frame while the overlay restacks above it.
+- **Windows 10** shows a yellow capture border around inverted windows (Windows 11 doesn't).
 - Inversion is **per window** for now: new windows of the same app aren't auto-inverted yet.
 
 ## ✦ roadmap
@@ -213,6 +280,8 @@ again after each rebuild. To avoid that, sign with a stable identity:
 - [x] onboarding + launch at login
 - [ ] customisable shortcut
 - [ ] notarized builds + Homebrew cask
+- [x] Windows version
+- [ ] signed Windows builds + winget package
 
 PRs and issues welcome. Grab a coffee, put on some lo-fi, and ship something cosy ☕
 
