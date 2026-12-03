@@ -25,9 +25,12 @@ cask "hueinvert" do
   # Signed with HueInvert's own (stable, self-signed) certificate, not notarized by Apple:
   # clear the download quarantine so Gatekeeper lets it open. The stable signature also
   # means the Screen Recording permission survives `brew upgrade`.
-  postflight do
-    system_command "/usr/bin/xattr",
-                   args: ["-dr", "com.apple.quarantine", "#{appdir}/HueInvert.app"]
+  postflight_steps do
+    run "/usr/bin/xattr",
+        args:           ["-dr", "com.apple.quarantine", "{{appdir}}/HueInvert.app"],
+        writable_paths: ["HueInvert.app"],
+        writable_base:  :appdir,
+        must_succeed:   false
   end
 
   uninstall quit: "dev.hueinvert.HueInvert"
