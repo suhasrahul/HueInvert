@@ -3,7 +3,8 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img alt="Download" src="https://img.shields.io/badge/download-.dmg-ff7ac6?style=for-the-badge&labelColor=1a1230"></a>
+  <a href="../../releases/latest"><img alt="Download for Mac" src="https://img.shields.io/badge/mac-.dmg-ff7ac6?style=for-the-badge&labelColor=1a1230"></a>
+  <a href="../../releases/latest"><img alt="Download for Windows" src="https://img.shields.io/badge/windows-.exe-ff7ac6?style=for-the-badge&labelColor=1a1230"></a>
   <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-c4a7ff?style=for-the-badge&labelColor=1a1230&logo=apple&logoColor=white">
   <img alt="Windows 10/11" src="https://img.shields.io/badge/windows-10%20%7C%2011-c4a7ff?style=for-the-badge&labelColor=1a1230">
   <img alt="Swift" src="https://img.shields.io/badge/swift-6-ffb36b?style=for-the-badge&labelColor=1a1230&logo=swift&logoColor=white">
@@ -99,10 +100,10 @@ Works on **Apple Silicon and Intel** (universal binary), on **macOS 14 Sonoma or
 
 ### ⊞ windows
 
-1. Grab **`HueInvert-x.y.z-windows-x64.zip`** (or `-arm64` for Snapdragon / ARM PCs) from
-   [**Releases**](../../releases/latest).
-2. Unzip it somewhere permanent, e.g. `%LOCALAPPDATA%\Programs\HueInvert\`.
-3. Run **`HueInvert.exe`**. A ◐ icon appears in the system tray (it may hide under the
+1. Grab **`HueInvert-x.y.z-windows-x64.exe`** (or `-arm64.exe` for Snapdragon / ARM PCs) from
+   [**Releases**](../../releases/latest). A `.zip` of the same exe is there too.
+2. Move it somewhere permanent, e.g. `%LOCALAPPDATA%\Programs\HueInvert\`.
+3. Run it. A ◐ icon appears in the system tray (it may hide under the
    <kbd>^</kbd> arrow) and the setup guide opens.
 
 **No permission to grant.** Windows lets an app capture a single window without asking,
