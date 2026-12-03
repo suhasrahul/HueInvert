@@ -87,6 +87,9 @@ jobs:
           security import "$RUNNER_TEMP/cert.p12" -k "$KC" -P "$MAC_CERT_PASSWORD" -T /usr/bin/codesign >/dev/null
           rm "$RUNNER_TEMP/cert.p12"
           security set-key-partition-list -S apple-tool:,apple: -s -k "$KC_PASS" "$KC" >/dev/null
+          # codesign looks identities up through the search list, so put this keychain on it
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          security find-identity -p codesigning "$KC"
           HASH=$(security find-certificate -c "HueInvert Self-Signed Code Signing" -Z "$KC" | awk '/SHA-1/{print $3}')
           echo "SIGN_KEYCHAIN=$KC" >> "$GITHUB_ENV"
           echo "SIGN_IDENTITY=$HASH" >> "$GITHUB_ENV"
