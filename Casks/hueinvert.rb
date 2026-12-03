@@ -1,6 +1,7 @@
 # Homebrew cask for HueInvert. version + sha256 are bumped by .github/workflows/release.yml.
 #
 #   brew tap suhasrahul/hueinvert https://github.com/suhasrahul/HueInvert
+#   brew trust suhasrahul/hueinvert
 #   brew install --cask hueinvert
 #   brew upgrade --cask hueinvert
 cask "hueinvert" do
@@ -17,7 +18,7 @@ cask "hueinvert" do
     strategy :github_latest
   end
 
-  depends_on macos: ">= :sonoma"
+  depends_on macos: :sonoma
 
   app "HueInvert.app"
 

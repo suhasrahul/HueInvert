@@ -76,6 +76,7 @@ HueInvert is a **vision-comfort and accessibility tool**. It may help if you:
 
 ```bash
 brew tap suhasrahul/hueinvert https://github.com/suhasrahul/HueInvert
+brew trust suhasrahul/hueinvert          # Homebrew 7+: allow this third-party tap once
 brew install --cask hueinvert
 
 # later, to update:
