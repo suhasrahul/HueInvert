@@ -5,6 +5,7 @@
 <p align="center">
   <a href="../../releases/latest"><img alt="Download for Mac" src="https://img.shields.io/badge/mac-.dmg-ff7ac6?style=for-the-badge&labelColor=1a1230"></a>
   <a href="../../releases/latest"><img alt="Download for Windows" src="https://img.shields.io/badge/windows-.exe-ff7ac6?style=for-the-badge&labelColor=1a1230"></a>
+  <a href="../../releases/latest"><img alt="Latest version" src="https://img.shields.io/github/v/release/suhasrahul/HueInvert?style=for-the-badge&labelColor=1a1230&color=9cffb0&label=version"></a>
   <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-c4a7ff?style=for-the-badge&labelColor=1a1230&logo=apple&logoColor=white">
   <img alt="Windows 10/11" src="https://img.shields.io/badge/windows-10%20%7C%2011-c4a7ff?style=for-the-badge&labelColor=1a1230">
   <img alt="Swift" src="https://img.shields.io/badge/swift-6-ffb36b?style=for-the-badge&labelColor=1a1230&logo=swift&logoColor=white">
