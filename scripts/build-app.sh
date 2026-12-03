@@ -6,8 +6,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-swift build -c release --arch arm64 --arch x86_64
-BIN=$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/HueInvert
+# One architecture at a time, then lipo: a combined `--arch arm64 --arch x86_64` build goes
+# through xcbuild, which some Xcode versions (e.g. on CI runners) can't handle. Each binary is
+# copied out right away because some toolchains share one output folder between archs.
+mkdir -p build
+for ARCH in arm64 x86_64; do
+  swift build -c release --arch "$ARCH"
+  cp "$(swift build -c release --arch "$ARCH" --show-bin-path)/HueInvert" "build/HueInvert-$ARCH"
+done
+BIN=build/HueInvert-universal
+lipo -create -output "$BIN" build/HueInvert-arm64 build/HueInvert-x86_64
 
 APP=build/HueInvert.app
 rm -rf "$APP"
