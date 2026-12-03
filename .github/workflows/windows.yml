@@ -1,16 +1,16 @@
 name: Windows build
 
+# CI for every change to the Windows app. Releases are built by release.yml.
 on:
   push:
     branches: [main]
-    tags: ["v*"]
     paths: ["windows/**", ".github/workflows/windows.yml"]
   pull_request:
     paths: ["windows/**", ".github/workflows/windows.yml"]
   workflow_dispatch:
 
 permissions:
-  contents: write # attach the .zip to the GitHub release on tags
+  contents: read
 
 jobs:
   build:
@@ -55,14 +55,5 @@ jobs:
         with:
           name: HueInvert-windows-${{ matrix.arch }}
           path: |
-            ${{ env.ZIP }}
-            ${{ env.EXE }}
-
-      - name: Attach to release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          prerelease: ${{ contains(github.ref_name, '-') }}
-          files: |
             ${{ env.ZIP }}
             ${{ env.EXE }}

@@ -1,0 +1,147 @@
+name: Release
+
+# Push a tag like v2.0.1 and this builds + publishes everything:
+#   - GitHub release with the signed macOS .dmg and Windows x64/arm64 .exe + .zip
+#   - Homebrew cask (Casks/hueinvert.rb on main) bumped to the new version + sha256
+#   - winget update PR (only if the WINGET_TOKEN secret is set)
+# Tags with a "-" (v2.1.0-beta.1) become pre-releases and skip Homebrew / winget.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+
+env:
+  TAG: ${{ github.ref_name }}
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create the release (unless it already exists)
+        run: |
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && exit 0
+          flags=()
+          [[ "$TAG" == *-* ]] && flags+=(--prerelease)
+          gh release create "$TAG" -R "$GITHUB_REPOSITORY" --verify-tag \
+            --title "HueInvert ${TAG#v}" --generate-notes "${flags[@]}"
+
+  windows:
+    needs: create
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - { target: x86_64-pc-windows-msvc, arch: x64 }
+          - { target: aarch64-pc-windows-msvc, arch: arm64 }
+    defaults:
+      run:
+        working-directory: windows
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add ${{ matrix.target }}
+      - name: Test
+        if: matrix.arch == 'x64'
+        run: cargo test --release --target ${{ matrix.target }}
+      - name: Build
+        run: cargo build --release --target ${{ matrix.target }}
+      - name: Package and upload
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ("v$version" -ne $env:TAG) { throw "windows/Cargo.toml says $version but the tag is $env:TAG" }
+          $name = "HueInvert-$version-windows-${{ matrix.arch }}"
+          New-Item -ItemType Directory -Force -Path "dist/$name" | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/HueInvert.exe" "dist/$name/"
+          Copy-Item "../LICENSE" "dist/$name/"
+          Compress-Archive -Path "dist/$name/*" -DestinationPath "dist/$name.zip" -Force
+          Copy-Item "target/${{ matrix.target }}/release/HueInvert.exe" "dist/$name.exe"
+          gh release upload $env:TAG "dist/$name.exe" "dist/$name.zip" --clobber -R $env:GITHUB_REPOSITORY
+
+  mac:
+    needs: create
+    runs-on: macos-15
+    outputs:
+      sha256: ${{ steps.dmg.outputs.sha256 }}
+      version: ${{ steps.dmg.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Import the signing certificate into a temporary keychain
+        env:
+          MAC_CERT_P12: ${{ secrets.MAC_CERT_P12 }}
+          MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+        run: |
+          KC="$RUNNER_TEMP/signing.keychain-db"
+          KC_PASS=$(openssl rand -hex 16)
+          security create-keychain -p "$KC_PASS" "$KC"
+          security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p "$KC_PASS" "$KC"
+          echo "$MAC_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KC" -P "$MAC_CERT_PASSWORD" -T /usr/bin/codesign >/dev/null
+          rm "$RUNNER_TEMP/cert.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KC_PASS" "$KC" >/dev/null
+          HASH=$(security find-certificate -c "HueInvert Self-Signed Code Signing" -Z "$KC" | awk '/SHA-1/{print $3}')
+          echo "SIGN_KEYCHAIN=$KC" >> "$GITHUB_ENV"
+          echo "SIGN_IDENTITY=$HASH" >> "$GITHUB_ENV"
+
+      - name: Build, sign, package
+        id: dmg
+        run: |
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist)
+          [[ "v$VERSION" == "$TAG" ]] || { echo "Info.plist says $VERSION but the tag is $TAG"; exit 1; }
+          ./scripts/build-app.sh
+          codesign -dr - build/HueInvert.app
+          ./scripts/make-dmg.sh
+          DMG="build/HueInvert-$VERSION.dmg"
+          echo "sha256=$(shasum -a 256 "$DMG" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          gh release upload "$TAG" "$DMG" --clobber -R "$GITHUB_REPOSITORY"
+
+      - name: Remove the temporary keychain
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+
+  homebrew:
+    needs: mac
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Bump Casks/hueinvert.rb
+        env:
+          VERSION: ${{ needs.mac.outputs.version }}
+          SHA: ${{ needs.mac.outputs.sha256 }}
+        run: |
+          sed -i -E "s/^  version \".*\"/  version \"$VERSION\"/; s/^  sha256 \".*\"/  sha256 \"$SHA\"/" Casks/hueinvert.rb
+          git diff --quiet && { echo "cask already up to date"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Homebrew: hueinvert $VERSION"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+  winget:
+    needs: windows
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: windows-latest
+    env:
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+    steps:
+      - name: Skip (no WINGET_TOKEN secret)
+        if: env.WINGET_TOKEN == ''
+        run: echo "Set the WINGET_TOKEN secret to open winget update PRs automatically."
+      - uses: vedantmgoyal9/winget-releaser@v2
+        if: env.WINGET_TOKEN != ''
+        with:
+          identifier: SuhasRahul.HueInvert
+          installers-regex: 'windows-(x64|arm64)\.exe$'
+          token: ${{ secrets.WINGET_TOKEN }}

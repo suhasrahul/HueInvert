@@ -72,6 +72,22 @@ HueInvert is a **vision-comfort and accessibility tool**. It may help if you:
 
 ## ✦ install
 
+### 🍺 macOS with Homebrew (easiest updates)
+
+```bash
+brew tap suhasrahul/hueinvert https://github.com/suhasrahul/HueInvert
+brew install --cask hueinvert
+
+# later, to update:
+brew upgrade --cask hueinvert
+```
+
+Releases are signed with HueInvert's own stable certificate, so the Screen Recording
+permission **stays on across updates**. Grant it once. After an upgrade, open HueInvert again
+from Applications (the upgrade quits the running copy).
+
+### 🍎 macOS by hand
+
 1. Grab **`HueInvert-x.y.z.dmg`** from [**Releases**](../../releases/latest).
 2. Open it and drag **HueInvert** → **Applications**, then eject the disk image.
 3. Launch it from Applications. A ◐ icon appears in your menu bar and the **setup guide** opens.
@@ -107,7 +123,19 @@ Reopen it anytime: ◐ menu → **Welcome & Setup Guide…**
 
 Works on **Apple Silicon and Intel** (universal binary), on **macOS 14 Sonoma or later**.
 
-### ⊞ windows
+### ⊞ windows with winget (easiest updates)
+
+```powershell
+winget install SuhasRahul.HueInvert
+
+# later, to update (quit HueInvert from the tray first):
+winget upgrade SuhasRahul.HueInvert
+```
+
+> The winget package is new; if `winget install` can't find it yet, Microsoft is still
+> reviewing it. Use the download below meanwhile.
+
+### ⊞ windows by hand
 
 1. Grab **`HueInvert-x.y.z-windows-x64.exe`** (or `-arm64.exe` for Snapdragon / ARM PCs) from
    [**Releases**](../../releases/latest). A `.zip` of the same exe is there too.
@@ -275,6 +303,18 @@ Needs Xcode 16+ (Swift 6). Ad-hoc builds may ask for the Screen Recording permis
 again after each rebuild. To avoid that, sign with a stable identity:
 `SIGN_IDENTITY="Apple Development: …" ./scripts/build-app.sh`
 
+### releasing
+
+Bump the version in `Resources/Info.plist` and `windows/Cargo.toml`, commit, then push a tag:
+
+```bash
+git tag v2.0.2 && git push origin v2.0.2
+```
+
+`.github/workflows/release.yml` does the rest: the signed macOS `.dmg`, the Windows
+x64/arm64 `.exe` + `.zip`, the GitHub release, the Homebrew cask bump, and (with a
+`WINGET_TOKEN` secret) the winget update PR.
+
 ### windows
 
 ```powershell
@@ -311,9 +351,9 @@ GitHub Actions (`.github/workflows/windows.yml`), and tags attach the zips to th
 - [x] keep pictures & video un-inverted (2.0)
 - [x] onboarding + launch at login
 - [ ] customisable shortcut
-- [ ] notarized builds + Homebrew cask
+- [x] Homebrew cask (own tap) · [ ] notarized builds
 - [x] Windows version
-- [ ] signed Windows builds + winget package
+- [x] winget package · [ ] signed Windows builds
 
 PRs and issues welcome. Grab a coffee, put on some lo-fi, and ship something cosy ☕
 

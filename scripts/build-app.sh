@@ -1,7 +1,8 @@
 #!/bin/bash
 # Builds a universal (Apple Silicon + Intel) HueInvert.app into ./build.
-# Set SIGN_IDENTITY to a real certificate name to keep the Screen Recording
-# permission across rebuilds (defaults to ad-hoc signing "-").
+# Set SIGN_IDENTITY to a real certificate name (or SHA-1) to keep the Screen Recording
+# permission across rebuilds (defaults to ad-hoc signing "-"). Releases are signed in CI
+# with a stable self-signed certificate (see .github/workflows/release.yml).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -18,6 +19,8 @@ cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 if [[ "${SIGN_IDENTITY:--}" == "-" ]]; then
   codesign --force --sign - "$APP"
 else
-  codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
+  # SIGN_KEYCHAIN: optional keychain holding the identity (CI uses a temporary one).
+  codesign --force --options runtime --timestamp ${SIGN_KEYCHAIN:+--keychain "$SIGN_KEYCHAIN"} \
+    --sign "$SIGN_IDENTITY" "$APP"
 fi
 echo "✓ Built $APP ($(lipo -archs "$APP/Contents/MacOS/HueInvert"))"
