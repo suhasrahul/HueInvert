@@ -126,7 +126,6 @@ private struct WelcomeStep: View {
                     Text("$ hueinvert --vibe lofi").foregroundStyle(Lofi.mint)
                     Text("> dark mode for any single window")
                     Text("> white → black. red stays red.")
-                    Text("> photos & videos keep their colours")
                     Text("> one key: ctrl + I")
                 }
                 .font(Lofi.mono(12.5))
@@ -254,6 +253,9 @@ private struct PrivacyStep: View {
 private struct PermissionStep: View {
     @ObservedObject var model: OnboardingModel
     @State private var showTroubleshoot = false
+    /// Notices the switch being flipped while the guide is open (some macOS versions apply it
+    /// without a relaunch).
+    private let poll = Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()
 
     var body: some View {
         HStack(alignment: .top, spacing: 26) {
@@ -273,6 +275,8 @@ private struct PermissionStep: View {
                         stepRow(2, "Turn on **HueInvert** in the list.")
                         stepRow(3, "Hit **Relaunch**. macOS applies it after a restart.")
                     }
+                    Text("Only Screen Recording is needed. HueInvert doesn't use Accessibility.")
+                        .font(.system(size: 11.5)).foregroundStyle(Lofi.dim)
 
                     HStack(spacing: 10) {
                         Button {
@@ -301,6 +305,10 @@ private struct PermissionStep: View {
 
             SettingsMock(on: model.permissionGranted)
                 .padding(.top, 40)
+        }
+        .onReceive(poll) { _ in
+            guard !model.permissionGranted, ScreenPermission.isGranted else { return }
+            withAnimation(.spring) { model.permissionGranted = true }
         }
     }
 

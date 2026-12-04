@@ -75,12 +75,18 @@ pub fn half_circle_icon(size: i32, rgb: (u8, u8, u8)) -> Option<HICON> {
 pub struct Tray {
     hwnd: HWND,
     icon: Option<HICON>,
+    /// False until the taskbar accepted the icon.
+    pub added: bool,
 }
 
 impl Tray {
     pub fn new(hwnd: HWND) -> Self {
-        let mut tray = Tray { hwnd, icon: None };
-        tray.add();
+        let mut tray = Tray {
+            hwnd,
+            icon: None,
+            added: false,
+        };
+        tray.added = tray.add();
         tray
     }
 
@@ -113,7 +119,8 @@ impl Tray {
     }
 
     /// (Re-)adds the icon; also called when Explorer restarts ("TaskbarCreated").
-    pub fn add(&mut self) {
+    /// Returns false if the taskbar isn't ready yet (e.g. right after sign-in): retry later.
+    pub fn add(&mut self) -> bool {
         let mut nid = self.data();
         nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP | NIF_SHOWTIP;
         nid.uCallbackMessage = WM_APP_TRAY;
@@ -121,9 +128,12 @@ impl Tray {
         copy_wide(&mut nid.szTip, "HueInvert");
         unsafe {
             let _ = Shell_NotifyIconW(NIM_DELETE, &nid);
-            let _ = Shell_NotifyIconW(NIM_ADD, &nid);
+            if !Shell_NotifyIconW(NIM_ADD, &nid).as_bool() {
+                return false;
+            }
             let _ = Shell_NotifyIconW(NIM_SETVERSION, &nid);
         }
+        true
     }
 
     /// Theme or DPI changed: redraw the icon.
@@ -182,7 +192,6 @@ fn copy_wide(dst: &mut [u16], s: &str) {
 pub enum MenuCommand {
     Toggle,
     RestoreAll,
-    KeepPictures,
     Guide,
     LaunchAtLogin,
     Quit,
@@ -190,13 +199,7 @@ pub enum MenuCommand {
 
 /// Shows the tray menu and returns the chosen command. Must not be called while holding
 /// app state borrowed: TrackPopupMenu runs a modal message loop.
-pub fn show_menu(
-    hwnd: HWND,
-    inverted: usize,
-    can_toggle: bool,
-    keep_pictures: bool,
-    launch_at_login: bool,
-) -> Option<MenuCommand> {
+pub fn show_menu(hwnd: HWND, inverted: usize, can_toggle: bool, launch_at_login: bool) -> Option<MenuCommand> {
     use windows::core::HSTRING;
     unsafe {
         let menu = CreatePopupMenu().ok()?;
@@ -204,17 +207,23 @@ pub fn show_menu(
             let _ = AppendMenuW(menu, flags, id, &HSTRING::from(text));
         };
         let grey = |on: bool| if on { MF_STRING } else { MF_STRING | MF_GRAYED };
-        let check = |on: bool| if on { MF_STRING | MF_CHECKED } else { MF_STRING };
         add(1, "Toggle last window\tWin+Shift+I", grey(can_toggle));
         add(
             2,
             &format!("Restore all windows ({inverted} inverted)"),
             grey(inverted > 0),
         );
-        add(6, "Keep pictures original", check(keep_pictures));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
         add(3, "Welcome && setup guide…", MF_STRING);
-        add(4, "Launch at sign-in", check(launch_at_login));
+        add(
+            4,
+            "Launch at sign-in",
+            if launch_at_login {
+                MF_STRING | MF_CHECKED
+            } else {
+                MF_STRING
+            },
+        );
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
         add(5, "Quit HueInvert", MF_STRING);
 
@@ -238,7 +247,6 @@ pub fn show_menu(
             3 => Some(MenuCommand::Guide),
             4 => Some(MenuCommand::LaunchAtLogin),
             5 => Some(MenuCommand::Quit),
-            6 => Some(MenuCommand::KeepPictures),
             _ => None,
         }
     }

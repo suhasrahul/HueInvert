@@ -23,10 +23,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         if hotKey == nil { NSLog("HueInvert: could not register ⌃I (already in use?)") }
 
-        // First launch, unfinished setup, or permission missing → show the guide.
-        let done = UserDefaults.standard.bool(forKey: OnboardingModel.doneKey)
-        if !done || !ScreenPermission.isGranted {
-            showOnboarding(step: done ? 2 : nil)
+        // First launch, unfinished setup, or permission really missing → show the guide.
+        Task { @MainActor in
+            let granted = await ScreenPermission.confirm()
+            let done = UserDefaults.standard.bool(forKey: OnboardingModel.doneKey)
+            if !done {
+                // Coming back from "Relaunch" with access granted: skip ahead to "try it".
+                let saved = UserDefaults.standard.integer(forKey: OnboardingModel.stepKey)
+                self.showOnboarding(step: granted && saved == 2 ? 3 : nil)
+            } else if !granted {
+                self.showOnboarding(step: 2)
+            }
         }
     }
 
@@ -51,12 +58,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         stopAll.isEnabled = !sessions.isEmpty
         menu.addItem(stopAll)
 
-        let keep = NSMenuItem(title: "Keep Pictures Original", action: #selector(toggleKeepPictures), keyEquivalent: "")
-        keep.target = self
-        keep.state = KeepPictures.isOn ? .on : .off
-        keep.toolTip = "Photos and video inside an inverted window keep their real colours."
-        menu.addItem(keep)
-
         menu.addItem(.separator())
 
         if !ScreenPermission.isGranted {
@@ -78,8 +79,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func stopAll() {
         sessions.values.forEach { $0.stop() }
     }
-
-    @objc private func toggleKeepPictures() { KeepPictures.set(!KeepPictures.isOn) }
 
     @objc private func openPermissionSetup() { showOnboarding(step: 2) }
 
@@ -110,6 +109,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.sessions[info.id] = session
                 do {
                     try await session.start()
+                    ScreenPermission.markWorking()
                     NotificationCenter.default.post(name: .hueInvertDidInvert, object: nil)
                 } catch {
                     self.sessions[info.id] = nil
@@ -123,7 +123,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func showPermissionAlertIfNeeded() {
-        guard !ScreenPermission.isGranted else { NSSound.beep(); return }
-        showOnboarding(step: 2)
+        Task { @MainActor in
+            if await ScreenPermission.confirm() { NSSound.beep() } else { self.showOnboarding(step: 2) }
+        }
     }
 }

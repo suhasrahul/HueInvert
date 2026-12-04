@@ -57,24 +57,6 @@ fn delete_value(key: &str, name: &str) {
     }
 }
 
-static KEEP_PICTURES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
-
-/// Load settings that the capture threads read every frame.
-pub fn load() {
-    let on = read_dword(APP_KEY, "KeepPictures").unwrap_or(1) != 0;
-    KEEP_PICTURES.store(on, std::sync::atomic::Ordering::Relaxed);
-}
-
-/// "Keep pictures original": photos & video stay un-inverted. On by default.
-pub fn keep_pictures() -> bool {
-    KEEP_PICTURES.load(std::sync::atomic::Ordering::Relaxed)
-}
-
-pub fn set_keep_pictures(on: bool) {
-    KEEP_PICTURES.store(on, std::sync::atomic::Ordering::Relaxed);
-    write_value(APP_KEY, "KeepPictures", REG_DWORD, &(on as u32).to_le_bytes());
-}
-
 pub fn onboarding_done() -> bool {
     read_dword(APP_KEY, "OnboardingDone").unwrap_or(0) != 0
 }
@@ -99,7 +81,14 @@ fn exe_path() -> String {
     String::from_utf16_lossy(&buf[..n])
 }
 
+/// Command-line flag the sign-in entry passes, so a launch at sign-in stays quiet.
+pub const AUTOSTART_ARG: &str = "--autostart";
+
 fn run_command() -> String {
+    format!("\"{}\" {AUTOSTART_ARG}", exe_path())
+}
+
+fn legacy_run_command() -> String {
     format!("\"{}\"", exe_path())
 }
 
@@ -135,8 +124,29 @@ pub fn launch_at_login() -> bool {
         return false;
     }
     let value = String::from_utf16_lossy(&buf);
+    let value = value.trim_end_matches('\0');
     // Only "on" if it points at *this* copy (moving the exe silently breaks a stale entry).
-    value.trim_end_matches('\0').eq_ignore_ascii_case(&run_command())
+    value.eq_ignore_ascii_case(&run_command()) || value.eq_ignore_ascii_case(&legacy_run_command())
+}
+
+/// Rewrites an entry from older versions (no --autostart flag) or one that points at a copy
+/// of HueInvert.exe that was moved or replaced, so sign-in starts this copy.
+pub fn repair_launch_at_login() {
+    let mut size: u32 = 0;
+    let exists = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            &HSTRING::from(RUN_KEY),
+            &HSTRING::from(RUN_VALUE),
+            RRF_RT_REG_SZ,
+            None,
+            None,
+            Some(&mut size),
+        )
+    } == ERROR_SUCCESS;
+    if exists {
+        set_launch_at_login(true);
+    }
 }
 
 pub fn set_launch_at_login(on: bool) {

@@ -14,7 +14,6 @@ final class InvertSession: NSObject, SCStreamOutput, SCStreamDelegate {
 
     private let scWindow: SCWindow
     private let overlay = OverlayWindow()
-    private let pictures = PictureFinder()   // render queue only
     private let renderQueue = DispatchQueue(label: "hueinvert.render", qos: .userInteractive)
     private var stream: SCStream?
     private var displayLink: CADisplayLink?
@@ -144,8 +143,7 @@ final class InvertSession: NSObject, SCStreamOutput, SCStreamDelegate {
             }
         }
 
-        renderer.render(surface: surface, crop: crop, strength: 1.0,
-                        pictures: KeepPictures.isOn ? pictures : nil, into: overlay.metalLayer)
+        renderer.render(surface: surface, crop: crop, strength: 1.0, into: overlay.metalLayer)
 
         if !firstFrameRendered {
             firstFrameRendered = true

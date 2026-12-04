@@ -37,13 +37,19 @@ only where you want it.
 
 ---
 
-### ☯ new in 2.0: pictures keep their colours
+### ↺ new in 2.1: back to basics, more reliable
 
-Photos and videos inside an inverted window now stay **exactly as they are**, while the
-text, page and UI around them go dark. A dark-mode web page with a normal-looking sunset
-photo, not a negative of it. It's on by default; switch it off with
-**Keep Pictures Original** in the ◐ menu (macOS) or **Keep pictures original** in the tray
-menu (Windows).
+2.1 removes the experimental "keep pictures original" mode from 2.0. Picture detection
+guessed wrong too often, so an inverted window now inverts everything again, like before 2.0.
+2.1 also fixes setup and startup:
+
+- **macOS:** after you grant Screen Recording and relaunch, the app no longer reopens the
+  permission page or asks again. **Relaunch** now waits for the old copy to quit before
+  it opens the new one.
+- **Windows:** the first launch of the .exe now works. HueInvert shows a notification
+  that it's running, because the tray icon is often hidden under the <kbd>^</kbd> arrow.
+  A second launch opens the guide in the foreground. The tray icon is also added if the
+  taskbar starts late after sign-in.
 
 ## ✦ why
 
@@ -115,7 +121,11 @@ Reopen it anytime: ◐ menu → **Welcome & Setup Guide…**
 > macOS ties the permission to the exact copy and build of an app, so a switch left over from
 > an older copy can look "on" while this one is still blocked. In the guide's permission step,
 > open **"Switch is already on but it still doesn't work?"** → **Reset permission & relaunch**.
-> Also make sure you're running the copy in **/Applications**, not one inside the mounted DMG.
+> Also make sure you're running the copy in **/Applications**, not one inside the mounted DMG
+> or a `build/` folder (every copy gets its own switch).
+>
+> HueInvert only needs **Screen Recording**. It doesn't use **Accessibility**, so you can
+> leave that switch off.
 
 > **"HueInvert can't be opened because Apple cannot check it…"**
 > The build isn't notarized yet (that needs a paid Apple Developer account). Either:
@@ -142,7 +152,9 @@ winget upgrade SuhasRahul.HueInvert
    [**Releases**](../../releases/latest). A `.zip` of the same exe is there too.
 2. Move it somewhere permanent, e.g. `%LOCALAPPDATA%\Programs\HueInvert\`.
 3. Run it. A ◐ icon appears in the system tray (it may hide under the
-   <kbd>^</kbd> arrow) and the setup guide opens.
+   <kbd>^</kbd> arrow) and the setup guide opens. After setup, launching it again shows a
+   "HueInvert is running" notification. One launch is enough: it keeps running in the tray
+   until you pick **Quit HueInvert**.
 
 **No permission to grant.** Windows lets an app capture a single window without asking,
 so the Windows guide has three steps: welcome, privacy, try it.
@@ -161,7 +173,6 @@ Works on **Windows 10 version 2004 or later** and **Windows 11** (recommended), 
 | <kbd>ctrl</kbd> + <kbd>I</kbd> | <kbd>win</kbd> + <kbd>shift</kbd> + <kbd>I</kbd> | toggle hue-preserving invert on the **frontmost window** |
 | menu bar ◐ → *Restore All Windows* | tray ◐ → *Restore all windows* | un-invert everything |
 | menu bar ◐ → *Welcome & Setup Guide…* | tray ◐ → *Welcome & setup guide…* | reopen onboarding |
-| menu bar ◐ → *Keep Pictures Original* | tray ◐ → *Keep pictures original* | photos & video stay un-inverted (on by default) |
 | | tray ◐ → *Launch at sign-in* | start with Windows |
 | menu bar ◐ → *Quit* | tray ◐ → *Quit HueInvert* | bye |
 
@@ -234,23 +245,6 @@ paints it into a layered, click-through overlay that's **excluded from screen ca
 Instead of polling every frame, the overlay follows the window with **WinEvent hooks**
 (move, resize, minimise, z-order, virtual-desktop changes), with a 4 Hz safety-net check.
 
-### keeping pictures original
-
-HueInvert only sees pixels, so it **detects** pictures. Every frame a GPU pass splits the
-window into 4×4-pixel cells and classifies each from its 8×8 neighbourhood:
-
-- **flat**: one colour (page background, panels)
-- **text**: two colours plus anti-aliasing between them (pixels sit at the extremes and on the
-  line between them)
-- **photo-like**: lots of mid-tones and colours off that line
-
-It also measures edge strength along every pixel row and column. On the CPU, photo cells are
-grouped into regions. Only regions that are at least 64 px wide and tall, dense with photo
-cells and nearly free of text count as pictures. Each side then snaps to the picture's real
-border, to the exact pixel, even when the picture fades into a smooth sky. Rectangles stay
-put through a dark scene in a video, so nothing flashes. The shader leaves those rectangles
-alone. The whole pass costs about 2 ms per frame.
-
 ### the maths
 
 A plain invert does `rgb → 1 − rgb`, which also rotates the hue by 180°. HueInvert
@@ -296,7 +290,7 @@ scripts/
 git clone https://github.com/suhasrahul/HueInvert.git
 cd HueInvert
 ./scripts/build-app.sh      # → build/HueInvert.app (arm64 + x86_64)
-./scripts/make-dmg.sh       # → build/HueInvert-2.0.0.dmg
+./scripts/make-dmg.sh       # → build/HueInvert-2.1.0.dmg
 ./scripts/install.sh        # → clean install into /Applications + launch
 ```
 
@@ -309,7 +303,7 @@ again after each rebuild. To avoid that, sign with a stable identity:
 Bump the version in `Resources/Info.plist` and `windows/Cargo.toml`, commit, then push a tag:
 
 ```bash
-git tag v2.0.2 && git push origin v2.0.2
+git tag v2.1.1 && git push origin v2.1.1
 ```
 
 `.github/workflows/release.yml` does the rest: the signed macOS `.dmg`, the Windows
@@ -339,17 +333,14 @@ GitHub Actions (`.github/workflows/windows.yml`), and tags attach the zips to th
 - **Windows:** clicking an inverted window that was behind another one can flash it bright
   for a frame while the overlay restacks above it.
 - **Windows 10** shows a yellow capture border around inverted windows (Windows 11 doesn't).
-- **Picture detection is a heuristic.** Small icons and flat diagrams invert on purpose. A
-  photo-like gradient banner may stay un-inverted, and a picture with no clear border may
-  keep a thin inverted strip at its edge. Toggle *Keep pictures original* off if a window
-  looks wrong.
+- Photos and video inside an inverted window are inverted too (it's a whole-window invert).
 - Inversion is **per window** for now: new windows of the same app aren't auto-inverted yet.
 
 ## ✦ roadmap
 
 - [ ] per-app rules: "always invert *this* app", including new windows
 - [ ] strength slider (50% invert = soft dim)
-- [x] keep pictures & video un-inverted (2.0)
+- [ ] keep images & video un-inverted (tried in 2.0, removed in 2.1 until it's reliable)
 - [x] onboarding + launch at login
 - [ ] customisable shortcut
 - [x] Homebrew cask (own tap) · [ ] notarized builds

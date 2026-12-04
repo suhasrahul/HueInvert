@@ -30,6 +30,7 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
     func present(step: Int? = nil) {
         if let step { model.step = step }
         model.permissionGranted = ScreenPermission.isGranted
+        Task { @MainActor [model] in model.permissionGranted = await ScreenPermission.confirm() }
         // Show in the Dock / ⌘-Tab while the guide is open.
         NSApp.setActivationPolicy(.regular)
         showWindow(nil)

@@ -859,7 +859,7 @@ impl Dc<'_> {
     // ── step 1: welcome ──
 
     fn welcome(&self) {
-        let (x0, y0) = (52.0, 74.0);
+        let (x0, y0) = (52.0, 84.0);
         let t = self.t;
 
         // floating icon with a pink glow
@@ -924,7 +924,6 @@ impl Dc<'_> {
             ("$ hueinvert --vibe lofi", rgb(MINT)),
             ("> dark mode for any single window", rgba(CREAM, 0.85)),
             ("> white → black. red stays red.", rgba(CREAM, 0.85)),
-            ("> photos & videos keep their colours", rgba(CREAM, 0.85)),
             ("> one key: win + shift + I", rgba(CREAM, 0.85)),
         ];
         let box_r = rect(x0, y, 330.0, 14.0 * 2.0 + lines.len() as f32 * 20.0);

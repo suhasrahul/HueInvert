@@ -12,8 +12,6 @@ mod app;
 mod gpu;
 #[cfg(windows)]
 mod onboarding;
-#[cfg_attr(not(windows), allow(dead_code))]
-mod pictures;
 #[cfg(windows)]
 mod session;
 #[cfg(windows)]
@@ -43,14 +41,29 @@ fn main() {
     use windows::Win32::UI::WindowsAndMessaging::*;
     use windows::core::w;
 
+    // Started by the sign-in entry (quiet) or by the user (show that we're running).
+    let autostart = std::env::args().any(|a| a.eq_ignore_ascii_case(settings::AUTOSTART_ARG));
+
     unsafe {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 
-        // One copy at a time; a second launch just opens the guide in the running one.
+        // One copy at a time; a second launch brings up the guide in the running one.
         let _mutex = CreateMutexW(None, false, w!("Local\\HueInvert.SingleInstance"));
         if GetLastError() == ERROR_ALREADY_EXISTS {
-            if let Ok(existing) = FindWindowW(app::APP_CLASS, None) {
-                let _ = PostMessageW(Some(existing), app::WM_APP_SHOW_GUIDE, WPARAM(0), LPARAM(0));
+            if !autostart {
+                // The running copy may still be starting up: give it a few seconds.
+                for _ in 0..30 {
+                    if let Ok(existing) = FindWindowW(app::APP_CLASS, None) {
+                        // Only the process the user launched may take the foreground; hand that
+                        // right to the running copy so its guide window comes to the front.
+                        let mut pid = 0;
+                        GetWindowThreadProcessId(existing, Some(&mut pid));
+                        let _ = AllowSetForegroundWindow(pid);
+                        let _ = PostMessageW(Some(existing), app::WM_APP_SHOW_GUIDE, WPARAM(0), LPARAM(0));
+                        break;
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                }
             }
             return;
         }
@@ -75,14 +88,19 @@ fn main() {
             std::mem::forget(op);
         }
 
-        settings::load();
         if let Err(e) = app::App::create() {
             log(&format!("startup failed: {e}"));
+            let text = windows::core::HSTRING::from(format!("HueInvert couldn't start.\n\n{}", e.message()));
+            MessageBoxW(None, &text, w!("HueInvert"), MB_OK | MB_ICONERROR);
             return;
         }
 
+        settings::repair_launch_at_login();
+
         if !settings::onboarding_done() {
             onboarding::show(None);
+        } else if !autostart {
+            app::with_app(|a| a.announce_running());
         }
 
         let mut msg = MSG::default();

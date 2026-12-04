@@ -26,6 +26,9 @@ pub const WM_APP_SHOW_GUIDE: u32 = WM_APP + 4;
 
 const HOTKEY_ID: i32 = 1;
 const SYNC_TIMER: usize = 1;
+/// Retries adding the tray icon while the taskbar isn't up yet (early at sign-in).
+const TRAY_RETRY_TIMER: usize = 2;
+const TRAY_RETRY_MS: u32 = 2000;
 /// Safety net for z-order changes no WinEvent tells us about.
 const SYNC_INTERVAL_MS: u32 = 250;
 
@@ -184,6 +187,9 @@ impl App {
                     "Another app already uses that shortcut. You can still invert from the ◐ tray menu.",
                 );
             }
+            if !app.tray.added {
+                SetTimer(Some(hwnd), TRAY_RETRY_TIMER, TRAY_RETRY_MS, None);
+            }
             if app.gpu.is_none() {
                 app.tray.notify(
                     "HueInvert can't start the GPU",
@@ -193,6 +199,16 @@ impl App {
             APP.with(|cell| *cell.borrow_mut() = Some(app));
             Ok(hwnd)
         }
+    }
+
+    /// Tells the user the app is running (the tray icon is often hidden in the ^ overflow).
+    pub fn announce_running(&self) {
+        let body = if self.hotkey_ok {
+            "Press Win + Shift + I to invert the window in front. Find ◐ in the tray (click ^ if it's hidden)."
+        } else {
+            "Find ◐ in the tray (click ^ if it's hidden) to invert a window."
+        };
+        self.tray.notify("HueInvert is running", body);
     }
 
     fn update_tip(&self) {
@@ -322,8 +338,7 @@ fn open_tray_menu(hwnd: HWND) {
         return;
     };
     let launch = settings::launch_at_login();
-    let keep = settings::keep_pictures();
-    match tray::show_menu(hwnd, count, can_toggle, keep, launch) {
+    match tray::show_menu(hwnd, count, can_toggle, launch) {
         Some(MenuCommand::Toggle) => {
             with_app(|a| {
                 let t = a.last_target;
@@ -333,7 +348,6 @@ fn open_tray_menu(hwnd: HWND) {
         Some(MenuCommand::RestoreAll) => {
             with_app(|a| a.restore_all());
         }
-        Some(MenuCommand::KeepPictures) => settings::set_keep_pictures(!keep),
         Some(MenuCommand::Guide) => onboarding::show(Some(0)),
         Some(MenuCommand::LaunchAtLogin) => {
             settings::set_launch_at_login(!launch);
@@ -376,6 +390,18 @@ unsafe extern "system" fn app_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM)
             onboarding::show(Some(0));
             LRESULT(0)
         }
+        WM_TIMER if wp.0 == TRAY_RETRY_TIMER => {
+            with_app(|a| {
+                if a.tray.add() {
+                    a.tray.added = true;
+                    unsafe {
+                        let _ = KillTimer(Some(a.hwnd), TRAY_RETRY_TIMER);
+                    }
+                    a.update_tip();
+                }
+            });
+            LRESULT(0)
+        }
         WM_TIMER if wp.0 == SYNC_TIMER => {
             with_app(|a| a.sync_all());
             LRESULT(0)
@@ -396,7 +422,10 @@ unsafe extern "system" fn app_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM)
         _ => {
             let is_taskbar_created = with_app(|a| msg == a.taskbar_created && a.taskbar_created != 0).unwrap_or(false);
             if is_taskbar_created {
-                with_app(|a| a.tray.add());
+                with_app(|a| {
+                    a.tray.added = a.tray.add();
+                    a.update_tip();
+                });
                 return LRESULT(0);
             }
             unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
