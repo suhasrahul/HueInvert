@@ -70,22 +70,28 @@ final class InvertRenderer {
     }
 
     /// Draws `surface` (BGRA) inverted into `layer`. `crop` is in normalized texture coordinates.
-    func render(surface: IOSurfaceRef, crop: CGRect, strength: Float, into layer: CAMetalLayer) {
+    /// `done` runs exactly once, when the GPU has finished or the frame was skipped.
+    func render(surface: IOSurfaceRef, crop: CGRect, strength: Float, into layer: CAMetalLayer,
+                done: @escaping () -> Void = {}) {
         let texDesc = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: .bgra8Unorm,
             width: IOSurfaceGetWidth(surface),
             height: IOSurfaceGetHeight(surface),
             mipmapped: false)
         texDesc.usage = .shaderRead
-        guard let texture = device.makeTexture(descriptor: texDesc, iosurface: surface, plane: 0),
+        guard layer.drawableSize.width >= 1, layer.drawableSize.height >= 1,   // not sized yet
+              let texture = device.makeTexture(descriptor: texDesc, iosurface: surface, plane: 0),
               let drawable = layer.nextDrawable(),
-              let cmd = queue.makeCommandBuffer() else { return }
+              let cmd = queue.makeCommandBuffer() else { done(); return }
 
         encode(texture: texture, crop: crop, strength: strength, into: drawable.texture, cmd: cmd)
 
         // Keep the captured surface alive until the GPU is done reading it.
         IOSurfaceIncrementUseCount(surface)
-        cmd.addCompletedHandler { _ in IOSurfaceDecrementUseCount(surface) }
+        cmd.addCompletedHandler { _ in
+            IOSurfaceDecrementUseCount(surface)
+            done()
+        }
         cmd.present(drawable)
         cmd.commit()
     }

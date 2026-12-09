@@ -1,6 +1,9 @@
 import AppKit
 import Carbon
 import ScreenCaptureKit
+import os
+
+private let log = Logger(subsystem: "dev.hueinvert.HueInvert", category: "toggle")
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
@@ -80,16 +83,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: - Toggling
 
     func toggleFrontmostWindow() {
-        guard let (pid, windows) = WindowLocator.frontmostAppWindows() else { NSSound.beep(); return }
+        guard let (pid, windows) = WindowLocator.frontmostAppWindows() else {
+            log.notice("toggle: no front app (front is \(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "none", privacy: .public))")
+            NSSound.beep()
+            return
+        }
 
         let screens = WindowLocator.screenRects()
 
         // Already inverted? Turn it back.
         if let id = WindowPicker.invertedToStop(in: windows, pid: pid, inverted: Set(sessions.keys), screens: screens) {
+            log.notice("toggle: restore \(id)")
             sessions[id]?.stop()
             return
         }
-        guard let info = WindowPicker.target(in: windows, pid: pid, screens: screens) else { NSSound.beep(); return }
+        guard let info = WindowPicker.target(in: windows, pid: pid, screens: screens) else {
+            log.notice("toggle: no window to invert")
+            NSSound.beep()
+            return
+        }
+        log.notice("toggle: invert \(info.id)")
         guard !pending.contains(info.id) else { return }
         pending.insert(info.id)
 

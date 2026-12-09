@@ -50,6 +50,10 @@ guessed wrong too often, so an inverted window now inverts everything again, lik
   that it's running, because the tray icon is often hidden under the <kbd>^</kbd> arrow.
   A second launch opens the guide in the foreground. The tray icon is also added if the
   taskbar starts late after sign-in.
+- **2.1.1 – 2.1.4:** one-screen Mac setup that fixes a stale permission switch for you;
+  shortcut is now <kbd>alt</kbd>/<kbd>option</kbd> + <kbd>shift</kbd> + <kbd>I</kbd> on both;
+  the shortcut always turns a window back (also in full-screen browsers and on an
+  external monitor, where turning back used to freeze the app).
 
 ## ✦ why
 

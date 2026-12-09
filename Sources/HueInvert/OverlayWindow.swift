@@ -22,6 +22,10 @@ final class OverlayWindow: NSWindow {
         metalLayer.pixelFormat = .bgra8Unorm
         metalLayer.isOpaque = false
         metalLayer.framebufferOnly = true
+        metalLayer.maximumDrawableCount = 3
+        // Present as soon as a frame is ready instead of waiting for the refresh of one
+        // particular display: waiting there stalled drawing on external monitors.
+        metalLayer.displaySyncEnabled = false
         metalLayer.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
 
         let view = NSView()

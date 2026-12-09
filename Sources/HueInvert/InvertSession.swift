@@ -1,5 +1,6 @@
 import AppKit
 import CoreMedia
+import os
 import QuartzCore
 import ScreenCaptureKit
 
@@ -23,7 +24,12 @@ final class InvertSession: NSObject, SCStreamOutput, SCStreamDelegate {
     private var tick = 0
     private var ended = false            // main thread
     private var hasFrame = false         // main thread
-    private var renderingStopped = false // render queue
+    /// Set by `stop()` on the main thread, read by the render queue. A lock rather than
+    /// `renderQueue.sync`: the render queue can be waiting on the GPU or the compositor
+    /// (seen on external displays), and the main thread must never wait for it.
+    private let renderingStopped = OSAllocatedUnfairLock(initialState: false)
+    /// At most two frames on the GPU at once; extra frames are dropped instead of queueing up.
+    private let framesInFlight = DispatchSemaphore(value: 2)
     private var firstFrameRendered = false // render queue
 
     init(window: SCWindow) {
@@ -53,7 +59,7 @@ final class InvertSession: NSObject, SCStreamOutput, SCStreamDelegate {
         ended = true
         displayLink?.invalidate()
         displayLink = nil
-        renderQueue.sync { renderingStopped = true }
+        renderingStopped.withLock { $0 = true }
         overlay.orderOut(nil)
         stream?.stopCapture { _ in }
         stream = nil
@@ -119,7 +125,7 @@ final class InvertSession: NSObject, SCStreamOutput, SCStreamDelegate {
 
     func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer,
                 of type: SCStreamOutputType) {
-        guard type == .screen, !renderingStopped, sampleBuffer.isValid,
+        guard type == .screen, !renderingStopped.withLock({ $0 }), sampleBuffer.isValid,
               let attachmentsArray = CMSampleBufferGetSampleAttachmentsArray(sampleBuffer, createIfNecessary: false)
                 as? [[SCStreamFrameInfo: Any]],
               let attachments = attachmentsArray.first,
@@ -143,7 +149,12 @@ final class InvertSession: NSObject, SCStreamOutput, SCStreamDelegate {
             }
         }
 
-        renderer.render(surface: surface, crop: crop, strength: 1.0, into: overlay.metalLayer)
+        // Still busy with earlier frames (slow display, GPU busy): skip this one.
+        guard framesInFlight.wait(timeout: .now()) == .success else { return }
+        let semaphore = framesInFlight
+        renderer.render(surface: surface, crop: crop, strength: 1.0, into: overlay.metalLayer) {
+            semaphore.signal()
+        }
 
         if !firstFrameRendered {
             firstFrameRendered = true

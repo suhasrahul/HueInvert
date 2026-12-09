@@ -1,6 +1,6 @@
 [package]
 name = "hueinvert"
-version = "2.1.3"
+version = "2.1.4"
 edition = "2024"
 description = "Hue-preserving per-window invert for Windows"
 license = "MIT"
