@@ -18,7 +18,7 @@
   ☾  lo-fi beats to invert windows to  ☾
   ───────────────────────────────────────
   > select a window
-  > press ctrl + I
+  > press option + shift + I  (windows: win + shift + I)
   > white → black. red stays red. blue stays blue.
 ```
 
@@ -105,7 +105,7 @@ Setup is one window with two steps:
 
 1. **Allow Screen Recording.** Click **Allow…**, turn on **HueInvert** in System Settings,
    then click **Restart HueInvert** (or **Quit & Reopen** if macOS offers it).
-2. **Try it.** Click any bright window and press <kbd>ctrl</kbd> + <kbd>I</kbd>.
+2. **Try it.** Click any bright window and press <kbd>option</kbd> + <kbd>shift</kbd> + <kbd>I</kbd>.
 
 Reopen it anytime: ◐ menu → **Setup…**
 
@@ -163,14 +163,14 @@ Works on **Windows 10 version 2004 or later** and **Windows 11** (recommended), 
 
 | macOS | Windows | does |
 |---|---|---|
-| <kbd>ctrl</kbd> + <kbd>I</kbd> | <kbd>win</kbd> + <kbd>shift</kbd> + <kbd>I</kbd> | toggle hue-preserving invert on the **frontmost window** |
+| <kbd>option</kbd> + <kbd>shift</kbd> + <kbd>I</kbd> | <kbd>win</kbd> + <kbd>shift</kbd> + <kbd>I</kbd> | toggle hue-preserving invert on the **frontmost window** |
 | menu bar ◐ → *Restore All Windows* | tray ◐ → *Restore all windows* | un-invert everything |
 | menu bar ◐ → *Setup…* | tray ◐ → *Welcome & setup guide…* | reopen onboarding |
 | | tray ◐ → *Launch at sign-in* | start with Windows |
 | menu bar ◐ → *Quit* | tray ◐ → *Quit HueInvert* | bye |
 
-On Windows the shortcut is <kbd>win</kbd> + <kbd>shift</kbd> + <kbd>I</kbd> because
-<kbd>ctrl</kbd> + <kbd>I</kbd> means *italic* in Word, Outlook and most editors there.
+Shortcuts avoid <kbd>ctrl</kbd> + <kbd>I</kbd>, which means *italic* in most editors. On macOS,
+<kbd>option</kbd> + <kbd>shift</kbd> + <kbd>I</kbd> no longer types `ˆ` while HueInvert is running.
 
 Inverted windows stay inverted while you move them, resize them, switch Spaces or go
 full-screen. Clicks and typing go straight through to the real window.
@@ -255,7 +255,7 @@ White ↔ black, greys mirror, and `#E5484D` red becomes a deeper red instead of
 
 ```
 Sources/HueInvert/
-├── AppDelegate.swift     menu bar + ctrl+I hotkey
+├── AppDelegate.swift     menu bar + option+shift+I hotkey
 ├── InvertSession.swift   per-window capture stream + overlay tracking
 ├── InvertRenderer.swift  Metal pipeline + the hue-preserving shader
 ├── OverlayWindow.swift   transparent click-through window

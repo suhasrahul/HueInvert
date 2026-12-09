@@ -193,7 +193,7 @@ let banner = render(1280, 640) { ctx in
     ctx.draw(icon.cgImage!, in: CGRect(x: 70, y: 250, width: 300, height: 300))
     text("HueInvert", NSFont.monospacedSystemFont(ofSize: 92, weight: .bold), hex(0xFFF4E6), at: CGPoint(x: 380, y: 410), kern: -2)
     text("flip the light. keep the colour.", NSFont.monospacedSystemFont(ofSize: 30, weight: .regular), hex(0xFFD7E4), at: CGPoint(x: 386, y: 360))
-    text("// lo-fi dark mode for any macOS window  ·  ctrl + I", NSFont.monospacedSystemFont(ofSize: 22, weight: .regular), hex(0xFFFFFF, 0.65), at: CGPoint(x: 386, y: 318))
+    text("// lo-fi dark mode for any macOS window  ·  option + shift + I", NSFont.monospacedSystemFont(ofSize: 22, weight: .regular), hex(0xFFFFFF, 0.65), at: CGPoint(x: 386, y: 318))
 
     // scanlines
     ctx.setFillColor(hex(0x000000, 0.07).cgColor)

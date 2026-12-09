@@ -17,11 +17,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         statusItem.menu = menu
 
-        // ⌃I toggles the frontmost window.
-        hotKey = HotKey(keyCode: kVK_ANSI_I, modifiers: controlKey) { [weak self] in
+        // ⌥⇧I (option + shift + I) toggles the frontmost window.
+        hotKey = HotKey(keyCode: kVK_ANSI_I, modifiers: optionKey | shiftKey) { [weak self] in
             self?.toggleFrontmostWindow()
         }
-        if hotKey == nil { NSLog("HueInvert: could not register ⌃I (already in use?)") }
+        if hotKey == nil { NSLog("HueInvert: could not register ⌥⇧I (already in use?)") }
 
         // First launch or permission missing → show the setup window.
         let done = UserDefaults.standard.bool(forKey: OnboardingModel.doneKey)
@@ -41,7 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.removeAllItems()
 
         let toggle = NSMenuItem(title: "Toggle Frontmost Window", action: #selector(toggleFromMenu), keyEquivalent: "i")
-        toggle.keyEquivalentModifierMask = [.control]
+        toggle.keyEquivalentModifierMask = [.option, .shift]
         toggle.target = self
         menu.addItem(toggle)
 

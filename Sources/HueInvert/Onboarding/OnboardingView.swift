@@ -33,7 +33,7 @@ final class OnboardingModel: ObservableObject {
     }
 }
 
-/// One screen, two steps: allow Screen Recording, then try ctrl + I.
+/// One screen, two steps: allow Screen Recording, then try option + shift + I.
 struct OnboardingView: View {
     @ObservedObject var model: OnboardingModel
     /// Notices the switch being flipped while the window is open.
@@ -141,13 +141,14 @@ struct OnboardingView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Try it").font(.system(size: 14, weight: .semibold))
                 Text(model.invertedOnce
-                     ? "Nice. Press ctrl + I again on that window to bring it back."
-                     : "Click any bright window (not this one) and press ctrl + I.")
+                     ? "Nice. Press option + shift + I again on that window to bring it back."
+                     : "Click any bright window (not this one) and press option + shift + I.")
                     .font(.system(size: 12)).foregroundStyle(Lofi.dim)
             }
         } action: {
             HStack(spacing: 6) {
-                Keycap(label: "⌃ ctrl", wide: true)
+                Keycap(label: "⌥ opt", wide: true)
+                Keycap(label: "⇧ shift", wide: true)
                 Keycap(label: "I")
             }
             .opacity(model.phase == .ready ? 1 : 0.4)
