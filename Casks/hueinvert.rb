@@ -5,8 +5,8 @@
 #   brew install --cask hueinvert
 #   brew upgrade --cask hueinvert
 cask "hueinvert" do
-  version "2.1.2"
-  sha256 "64a461e2d619f7e66440684e365ab7f937800c4822e5587babde79f40a3be465"
+  version "2.1.3"
+  sha256 "2290fc52858258b87c975035322f0030a8ff14a9ab369c0b0ff8addaafbe4b3b"
 
   url "https://github.com/suhasrahul/HueInvert/releases/download/v#{version}/HueInvert-#{version}.dmg"
   name "HueInvert"
