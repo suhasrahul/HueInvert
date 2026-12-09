@@ -14,6 +14,12 @@ let package = Package(
                 .linkedFramework("Metal"),
                 .linkedFramework("Carbon"),
             ]
-        )
+        ),
+        .testTarget(
+            name: "HueInvertTests",
+            dependencies: ["HueInvert"],
+            path: "Tests/HueInvertTests",
+            swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
     ]
 )

@@ -23,23 +23,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         if hotKey == nil { NSLog("HueInvert: could not register ⌃I (already in use?)") }
 
-        // First launch, unfinished setup, or permission really missing → show the guide.
-        Task { @MainActor in
-            let granted = await ScreenPermission.confirm()
-            let done = UserDefaults.standard.bool(forKey: OnboardingModel.doneKey)
-            if !done {
-                // Coming back from "Relaunch" with access granted: skip ahead to "try it".
-                let saved = UserDefaults.standard.integer(forKey: OnboardingModel.stepKey)
-                self.showOnboarding(step: granted && saved == 2 ? 3 : nil)
-            } else if !granted {
-                self.showOnboarding(step: 2)
-            }
+        // First launch or permission missing → show the setup window.
+        let done = UserDefaults.standard.bool(forKey: OnboardingModel.doneKey)
+        if SetupLogic.showSetupAtLaunch(done: done, granted: ScreenPermission.isGranted) {
+            showOnboarding()
         }
     }
 
-    private func showOnboarding(step: Int? = nil) {
-        if onboarding == nil { onboarding = OnboardingWindowController(startStep: step) }
-        onboarding?.present(step: step)
+    private func showOnboarding() {
+        if onboarding == nil { onboarding = OnboardingWindowController() }
+        onboarding?.present()
     }
 
     // MARK: - Menu
@@ -66,7 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             perm.target = self
             menu.addItem(perm)
         }
-        let guide = NSMenuItem(title: "Welcome & Setup Guide…", action: #selector(openGuide), keyEquivalent: "")
+        let guide = NSMenuItem(title: "Setup…", action: #selector(openGuide), keyEquivalent: "")
         guide.target = self
         menu.addItem(guide)
         menu.addItem(.separator())
@@ -80,9 +73,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         sessions.values.forEach { $0.stop() }
     }
 
-    @objc private func openPermissionSetup() { showOnboarding(step: 2) }
+    @objc private func openPermissionSetup() { showOnboarding() }
 
-    @objc private func openGuide() { showOnboarding(step: 0) }
+    @objc private func openGuide() { showOnboarding() }
 
     // MARK: - Toggling
 
@@ -123,8 +116,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func showPermissionAlertIfNeeded() {
-        Task { @MainActor in
-            if await ScreenPermission.confirm() { NSSound.beep() } else { self.showOnboarding(step: 2) }
-        }
+        if ScreenPermission.isGranted { NSSound.beep() } else { showOnboarding() }
     }
 }

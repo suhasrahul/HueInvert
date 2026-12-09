@@ -99,28 +99,21 @@ from Applications (the upgrade quits the running copy).
 2. Open it and drag **HueInvert** → **Applications**, then eject the disk image.
 3. Launch it from Applications. A ◐ icon appears in your menu bar and the **setup guide** opens.
 
-### ☾ the setup guide
+### ☾ setup
 
-A four-step, lo-fi onboarding walks you through everything: what it does, what happens
-to your pixels (nothing), the one permission switch, and your first <kbd>ctrl</kbd> + <kbd>I</kbd>.
+Setup is one window with two steps:
 
-<table>
-  <tr>
-    <td><img src="docs/onboarding-welcome.png" alt="Welcome step"></td>
-    <td><img src="docs/onboarding-privacy.png" alt="Privacy step"></td>
-  </tr>
-  <tr>
-    <td><img src="docs/onboarding-permission.png" alt="Permission step"></td>
-    <td><img src="docs/onboarding-tryit.png" alt="Try it step"></td>
-  </tr>
-</table>
+1. **Allow Screen Recording.** Click **Allow…**, turn on **HueInvert** in System Settings,
+   then click **Restart HueInvert** (or **Quit & Reopen** if macOS offers it).
+2. **Try it.** Click any bright window and press <kbd>ctrl</kbd> + <kbd>I</kbd>.
 
-Reopen it anytime: ◐ menu → **Welcome & Setup Guide…**
+Reopen it anytime: ◐ menu → **Setup…**
 
 > **Switch is on in System Settings but nothing happens?**
 > macOS ties the permission to the exact copy and build of an app, so a switch left over from
-> an older copy can look "on" while this one is still blocked. In the guide's permission step,
-> open **"Switch is already on but it still doesn't work?"** → **Reset permission & relaunch**.
+> an older version can look "on" while the new one is blocked. HueInvert notices this: the
+> setup window opens, and **Allow…** clears the old switch so you can turn on a fresh one.
+> After an update you may need to do this once.
 > Also make sure you're running the copy in **/Applications**, not one inside the mounted DMG
 > or a `build/` folder (every copy gets its own switch).
 >
@@ -172,7 +165,7 @@ Works on **Windows 10 version 2004 or later** and **Windows 11** (recommended), 
 |---|---|---|
 | <kbd>ctrl</kbd> + <kbd>I</kbd> | <kbd>win</kbd> + <kbd>shift</kbd> + <kbd>I</kbd> | toggle hue-preserving invert on the **frontmost window** |
 | menu bar ◐ → *Restore All Windows* | tray ◐ → *Restore all windows* | un-invert everything |
-| menu bar ◐ → *Welcome & Setup Guide…* | tray ◐ → *Welcome & setup guide…* | reopen onboarding |
+| menu bar ◐ → *Setup…* | tray ◐ → *Welcome & setup guide…* | reopen onboarding |
 | | tray ◐ → *Launch at sign-in* | start with Windows |
 | menu bar ◐ → *Quit* | tray ◐ → *Quit HueInvert* | bye |
 
@@ -292,6 +285,7 @@ cd HueInvert
 ./scripts/build-app.sh      # → build/HueInvert.app (arm64 + x86_64)
 ./scripts/make-dmg.sh       # → build/HueInvert-2.1.0.dmg
 ./scripts/install.sh        # → clean install into /Applications + launch
+swift test                  # setup logic, invert maths, Metal shader
 ```
 
 Needs Xcode 16+ (Swift 6). Ad-hoc builds may ask for the Screen Recording permission

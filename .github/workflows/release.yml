@@ -94,6 +94,9 @@ jobs:
           echo "SIGN_KEYCHAIN=$KC" >> "$GITHUB_ENV"
           echo "SIGN_IDENTITY=$HASH" >> "$GITHUB_ENV"
 
+      - name: Test
+        run: swift test
+
       - name: Build, sign, package
         id: dmg
         run: |

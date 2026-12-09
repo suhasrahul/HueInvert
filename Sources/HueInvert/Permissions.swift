@@ -15,35 +15,29 @@ extension Notification.Name {
 /// the current build is still denied: `reset()` clears such stale entries.
 enum ScreenPermission {
     private static let requestedKey = "screenRecordingRequested"
-    /// Set once ScreenCaptureKit actually worked in this run: on recent macOS versions
-    /// `CGPreflightScreenCaptureAccess` can keep saying "no" after access was granted.
+    /// Set once a capture actually worked in this run.
     private static var confirmedByCapture = false
 
     static var isGranted: Bool { confirmedByCapture || CGPreflightScreenCaptureAccess() }
 
+    /// True if HueInvert asked for the permission before (in this or an earlier run).
+    static var askedBefore: Bool { UserDefaults.standard.bool(forKey: requestedKey) }
+
     /// Called after a capture started fine: we definitely have access.
     static func markWorking() { confirmedByCapture = true }
 
-    /// Like `isGranted`, but if the quick check says no, asks ScreenCaptureKit itself.
-    /// Only does that after the user was asked once, so a first launch shows no system prompt
-    /// before the guide explains why.
-    @MainActor
-    static func confirm() async -> Bool {
-        if isGranted { return true }
-        guard UserDefaults.standard.bool(forKey: requestedKey) else { return false }
-        do {
-            _ = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
-            confirmedByCapture = true
-            return true
-        } catch {
-            return false
+    /// Asks for Screen Recording and opens the right page in System Settings.
+    ///
+    /// If HueInvert asked before and still has no access, the entry in System Settings is
+    /// stale: it belongs to an older build, so the switch can look "on" while this build is
+    /// blocked. Clearing it first gives the user one fresh switch that really works.
+    static func requestAndOpenSettings() {
+        if SetupLogic.allowAction(granted: isGranted, askedBefore: askedBefore) == .resetThenRequest {
+            reset()
         }
-    }
-
-    /// Triggers the system prompt (first time only) and adds HueInvert to the list in Settings.
-    static func request() {
         UserDefaults.standard.set(true, forKey: requestedKey)
         CGRequestScreenCaptureAccess()
+        openSettings()
     }
 
     static func openSettings() {

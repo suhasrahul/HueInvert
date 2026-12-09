@@ -1,0 +1,23 @@
+name: macOS build
+
+# CI for every change to the macOS app. Releases are built by release.yml.
+on:
+  push:
+    branches: [main]
+    paths: ["Sources/**", "Tests/**", "Package.swift", ".github/workflows/mac.yml"]
+  pull_request:
+    paths: ["Sources/**", "Tests/**", "Package.swift", ".github/workflows/mac.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: swift test
+      - name: Build
+        run: swift build -c release

@@ -81,8 +81,19 @@ final class InvertRenderer {
               let drawable = layer.nextDrawable(),
               let cmd = queue.makeCommandBuffer() else { return }
 
+        encode(texture: texture, crop: crop, strength: strength, into: drawable.texture, cmd: cmd)
+
+        // Keep the captured surface alive until the GPU is done reading it.
+        IOSurfaceIncrementUseCount(surface)
+        cmd.addCompletedHandler { _ in IOSurfaceDecrementUseCount(surface) }
+        cmd.present(drawable)
+        cmd.commit()
+    }
+
+    private func encode(texture: MTLTexture, crop: CGRect, strength: Float,
+                        into target: MTLTexture, cmd: MTLCommandBuffer) {
         let pass = MTLRenderPassDescriptor()
-        pass.colorAttachments[0].texture = drawable.texture
+        pass.colorAttachments[0].texture = target
         pass.colorAttachments[0].loadAction = .clear
         pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
         pass.colorAttachments[0].storeAction = .store
@@ -97,11 +108,24 @@ final class InvertRenderer {
         enc.setFragmentTexture(texture, index: 0)
         enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         enc.endEncoding()
+    }
 
-        // Keep the captured surface alive until the GPU is done reading it.
-        IOSurfaceIncrementUseCount(surface)
-        cmd.addCompletedHandler { _ in IOSurfaceDecrementUseCount(surface) }
-        cmd.present(drawable)
+    /// Runs the shader on BGRA pixels and returns the result (used by the tests).
+    func invert(bgra: [UInt8], width: Int, height: Int, strength: Float = 1) -> [UInt8]? {
+        let desc = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
+        desc.usage = [.shaderRead, .renderTarget]
+        desc.storageMode = .shared
+        guard let src = device.makeTexture(descriptor: desc),
+              let dst = device.makeTexture(descriptor: desc),
+              let cmd = queue.makeCommandBuffer() else { return nil }
+        let region = MTLRegionMake2D(0, 0, width, height)
+        bgra.withUnsafeBytes { src.replace(region: region, mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: width * 4) }
+        encode(texture: src, crop: CGRect(x: 0, y: 0, width: 1, height: 1), strength: strength, into: dst, cmd: cmd)
         cmd.commit()
+        cmd.waitUntilCompleted()
+        var out = [UInt8](repeating: 0, count: width * height * 4)
+        out.withUnsafeMutableBytes { dst.getBytes($0.baseAddress!, bytesPerRow: width * 4, from: region, mipmapLevel: 0) }
+        return out
     }
 }
