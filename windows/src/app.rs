@@ -160,7 +160,7 @@ impl App {
             };
 
             let hotkey_ok =
-                RegisterHotKey(Some(hwnd), HOTKEY_ID, MOD_WIN | MOD_SHIFT | MOD_NOREPEAT, 'I' as u32).is_ok();
+                RegisterHotKey(Some(hwnd), HOTKEY_ID, MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, 'I' as u32).is_ok();
             let fg_hook = SetWinEventHook(
                 EVENT_SYSTEM_FOREGROUND,
                 EVENT_SYSTEM_FOREGROUND,
@@ -183,7 +183,7 @@ impl App {
             };
             if !hotkey_ok {
                 app.tray.notify(
-                    "Win + Shift + I is taken",
+                    "Alt + Shift + I is taken",
                     "Another app already uses that shortcut. You can still invert from the ◐ tray menu.",
                 );
             }
@@ -204,7 +204,7 @@ impl App {
     /// Tells the user the app is running (the tray icon is often hidden in the ^ overflow).
     pub fn announce_running(&self) {
         let body = if self.hotkey_ok {
-            "Press Win + Shift + I to invert the window in front. Find ◐ in the tray (click ^ if it's hidden)."
+            "Press Alt + Shift + I to invert the window in front. Find ◐ in the tray (click ^ if it's hidden)."
         } else {
             "Find ◐ in the tray (click ^ if it's hidden) to invert a window."
         };

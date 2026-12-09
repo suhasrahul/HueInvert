@@ -924,7 +924,7 @@ impl Dc<'_> {
             ("$ hueinvert --vibe lofi", rgb(MINT)),
             ("> dark mode for any single window", rgba(CREAM, 0.85)),
             ("> white → black. red stays red.", rgba(CREAM, 0.85)),
-            ("> one key: win + shift + I", rgba(CREAM, 0.85)),
+            ("> one key: alt + shift + I", rgba(CREAM, 0.85)),
         ];
         let box_r = rect(x0, y, 330.0, 14.0 * 2.0 + lines.len() as f32 * 20.0);
         self.fill_round(box_r, 10.0, rgba(0x000000, 0.35));
@@ -1170,7 +1170,7 @@ impl Dc<'_> {
                 "\u{E8A7}",
                 LILAC,
                 "Only your pick",
-                "Captures just the window you press win + shift + I on, never the whole screen.",
+                "Captures just the window you press alt + shift + I on, never the whole screen.",
                 false,
             ),
             (
@@ -1272,7 +1272,7 @@ impl Dc<'_> {
         y += 52.0;
 
         let mut kx = x0;
-        for (i, (label, wide_key)) in [("⊞ win", true), ("⇧ shift", true), ("I", false)].iter().enumerate() {
+        for (i, (label, wide_key)) in [("alt", true), ("⇧ shift", true), ("I", false)].iter().enumerate() {
             if i > 0 {
                 self.text(
                     "+",
@@ -1291,7 +1291,7 @@ impl Dc<'_> {
         let ix = kx + 26.0;
         let steps = [
             "1. click any bright window (not this one)",
-            "2. press win + shift + I. lights out, colours stay.",
+            "2. press alt + shift + I. lights out, colours stay.",
             "3. press it again to bring it back",
         ];
         for (i, s) in steps.iter().enumerate() {
@@ -1345,7 +1345,7 @@ impl Dc<'_> {
                 false,
             );
             self.text(
-                "another app already uses win + shift + I. use the ◐ tray menu → Toggle last window.",
+                "another app already uses alt + shift + I. use the ◐ tray menu → Toggle last window.",
                 rect(x0 + 54.0, cy - 17.0, w - 70.0, 40.0),
                 Font::Mono,
                 12.0,
@@ -1369,7 +1369,7 @@ impl Dc<'_> {
                 );
             }
             self.text(
-                "waiting for your first win + shift + I…",
+                "waiting for your first alt + shift + I…",
                 rect(x0 + 54.0, cy - 9.0, w - 70.0, 20.0),
                 Font::Mono,
                 13.0,

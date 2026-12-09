@@ -207,7 +207,7 @@ pub fn show_menu(hwnd: HWND, inverted: usize, can_toggle: bool, launch_at_login:
             let _ = AppendMenuW(menu, flags, id, &HSTRING::from(text));
         };
         let grey = |on: bool| if on { MF_STRING } else { MF_STRING | MF_GRAYED };
-        add(1, "Toggle last window\tWin+Shift+I", grey(can_toggle));
+        add(1, "Toggle last window\tAlt+Shift+I", grey(can_toggle));
         add(
             2,
             &format!("Restore all windows ({inverted} inverted)"),

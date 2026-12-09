@@ -18,7 +18,7 @@
   ☾  lo-fi beats to invert windows to  ☾
   ───────────────────────────────────────
   > select a window
-  > press option + shift + I  (windows: win + shift + I)
+  > press option + shift + I  (windows: alt + shift + I)
   > white → black. red stays red. blue stays blue.
 ```
 
@@ -163,7 +163,7 @@ Works on **Windows 10 version 2004 or later** and **Windows 11** (recommended), 
 
 | macOS | Windows | does |
 |---|---|---|
-| <kbd>option</kbd> + <kbd>shift</kbd> + <kbd>I</kbd> | <kbd>win</kbd> + <kbd>shift</kbd> + <kbd>I</kbd> | toggle hue-preserving invert on the **frontmost window** |
+| <kbd>option</kbd> + <kbd>shift</kbd> + <kbd>I</kbd> | <kbd>alt</kbd> + <kbd>shift</kbd> + <kbd>I</kbd> | toggle hue-preserving invert on the **frontmost window** |
 | menu bar ◐ → *Restore All Windows* | tray ◐ → *Restore all windows* | un-invert everything |
 | menu bar ◐ → *Setup…* | tray ◐ → *Welcome & setup guide…* | reopen onboarding |
 | | tray ◐ → *Launch at sign-in* | start with Windows |
@@ -171,6 +171,7 @@ Works on **Windows 10 version 2004 or later** and **Windows 11** (recommended), 
 
 Shortcuts avoid <kbd>ctrl</kbd> + <kbd>I</kbd>, which means *italic* in most editors. On macOS,
 <kbd>option</kbd> + <kbd>shift</kbd> + <kbd>I</kbd> no longer types `ˆ` while HueInvert is running.
+Both use the same keys: <kbd>alt</kbd>/<kbd>option</kbd> + <kbd>shift</kbd> + <kbd>I</kbd>.
 
 Inverted windows stay inverted while you move them, resize them, switch Spaces or go
 full-screen. Clicks and typing go straight through to the real window.
@@ -262,7 +263,7 @@ Sources/HueInvert/
 ├── WindowLocator.swift   CGWindowList helpers
 └── HotKey.swift          Carbon global hotkey
 windows/                  the Windows app (Rust)
-├── src/app.rs            tray + win+shift+I hotkey + WinEvent routing
+├── src/app.rs            tray + alt+shift+I hotkey + WinEvent routing
 ├── src/session.rs        per-window capture + overlay tracking
 ├── src/gpu.rs            D3D11 pipeline + the hue-preserving HLSL shader
 ├── src/onboarding.rs     the lo-fi setup guide (Direct2D)
