@@ -80,12 +80,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: - Toggling
 
     func toggleFrontmostWindow() {
-        guard let info = WindowLocator.frontmostWindow() else { NSSound.beep(); return }
+        guard let (pid, windows) = WindowLocator.frontmostAppWindows() else { NSSound.beep(); return }
 
-        if let session = sessions[info.id] {
-            session.stop()
+        let screens = WindowLocator.screenRects()
+
+        // Already inverted? Turn it back.
+        if let id = WindowPicker.invertedToStop(in: windows, pid: pid, inverted: Set(sessions.keys), screens: screens) {
+            sessions[id]?.stop()
             return
         }
+        guard let info = WindowPicker.target(in: windows, pid: pid, screens: screens) else { NSSound.beep(); return }
         guard !pending.contains(info.id) else { return }
         pending.insert(info.id)
 
